@@ -1,0 +1,130 @@
+import { after, before, test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { createServer } from "vite";
+import { createElement as h } from "react";
+import { renderToStaticMarkup as render } from "react-dom/server";
+import { MemoryRouter } from "react-router-dom";
+
+let server, carousel, modal, profile, feedback, routeContent, recruitmentError, clubCreation;
+before(async () => {
+  server = await createServer({
+    server: { middlewareMode: true, hmr: false, ws: false }, appType: "custom",
+    optimizeDeps: { noDiscovery: true, include: [] },
+    // Expose local presentation components only inside this test's module graph.
+    plugins: [{ name: "detail-test-exports", enforce: "pre", transform(code, id) {
+      if (id.endsWith("/pages/club/ClubPostDetail.jsx")) return `${code}\nexport { ImageCarousel };`;
+      if (id.endsWith("/pages/cooperation/CooperationPage.jsx")) return `${code}\nexport { CreateProjectModal };`;
+      if (id.endsWith("/pages/cooperation/PostDetailPage.jsx")) return `${code}\nexport { ErrorView };`;
+      if (id.endsWith("/pages/club/ClubCreationPage.jsx")) return `${code}\nexport { ClubCreationForm };`;
+    } }],
+  });
+  carousel = (await server.ssrLoadModule("/src/pages/club/ClubPostDetail.jsx")).ImageCarousel;
+  modal = (await server.ssrLoadModule("/src/pages/cooperation/CooperationPage.jsx")).CreateProjectModal;
+  profile = (await server.ssrLoadModule("/src/components/card/MyPageCard.jsx")).default;
+  feedback = (await server.ssrLoadModule("/src/components/common/FormFeedback.jsx")).default;
+  routeContent = (await server.ssrLoadModule("/src/components/common/RouteContent.jsx")).default;
+  recruitmentError = (await server.ssrLoadModule("/src/pages/cooperation/PostDetailPage.jsx")).ErrorView;
+  clubCreation = (await server.ssrLoadModule("/src/pages/club/ClubCreationPage.jsx")).ClubCreationForm;
+});
+after(async () => { await server?.close(); });
+
+test("five attachments start on the first image, retain natural ratio and expose every selector", () => {
+  const images = Array.from({ length: 5 }, (_, i) => `https://example.test/${i + 1}.png`);
+  const html = render(h(carousel, { images }));
+  assert.match(html, /src="https:\/\/example.test\/1.png"/);
+  assert.match(html, /h-auto w-full/);
+  assert.match(html, /aria-label="다음 이미지"/);
+  assert.match(html, /aria-label="이미지 5 보기"/);
+  assert.equal((html.match(/aria-label="이미지 \d 보기"/g) || []).length, 5);
+  assert.doesNotMatch(html, /object-cover/);
+});
+test("posts without attachments stay text-only and invalid protocols are ignored", () => {
+  assert.equal(render(h(carousel, { images: [] })), "");
+  assert.equal(render(h(carousel, { images: ["javascript:alert(1)"] })), "");
+});
+test("recruitment dialog has unique label targets, a native dialog and named cancel controls", () => {
+  const html = render(h(MemoryRouter, null, h(modal, { onClose() {}, onSuccess() {} })));
+  const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]);
+  assert.equal(new Set(ids).size, ids.length);
+  for (const [, target] of html.matchAll(/\bfor="([^"]+)"/g)) assert.ok(ids.includes(target), target);
+  assert.match(html, /<dialog/);
+  assert.match(html, /aria-labelledby="project-recruitment-heading"/);
+  assert.match(html, /aria-label="작성 취소"/);
+  assert.match(html, /type="submit"/);
+});
+test("plain profile summary retains full club names without changing the default account card", () => {
+  const props = { name: "학우", clubName: [{ clubName: "아주 긴 동아리 이름", role: "PRESIDENT" }, { clubName: "두 번째 동아리", role: "STAFF" }] };
+  const html = render(h(profile, { ...props, plain: true }));
+  assert.match(html, /아주 긴 동아리 이름/);
+  assert.match(html, /두 번째 동아리/);
+  assert.match(html, /대표/);
+  assert.doesNotMatch(html, /truncate/);
+  assert.match(render(h(profile, props)), /rounded-xl/);
+});
+test("form feedback exposes a focusable error summary and no empty alert", () => {
+  assert.equal(render(h(feedback, { message: "" })), "");
+  const html = render(h(feedback, { message: "저장하지 못했습니다.", id: "save-error" }));
+  assert.match(html, /tabindex="-1"/);
+  assert.match(html, /role="alert"/);
+  assert.match(html, /id="save-error"/);
+});
+test("compact account summary retains long identity and every club without clipping", () => {
+  const html = render(h(profile, { compact: true, name: "아주 긴 사용자 이름", email: "long-account@university.example", clubName: [{ clubName: "아주 긴 동아리 이름 전체", role: "PRESIDENT" }, { clubName: "두 번째 동아리", role: "STAFF" }] }));
+  assert.match(html, /아주 긴 동아리 이름 전체/);
+  assert.match(html, /두 번째 동아리/);
+  assert.match(html, /대표/);
+  assert.match(html, /운영진/);
+  assert.match(html, /overflow-wrap:anywhere/);
+  assert.doesNotMatch(html, /truncate|overflow-hidden|shadow-/);
+});
+test("route content provides a unique focusable skip target without nesting landmarks", () => {
+  const html = render(h(MemoryRouter, null, h(routeContent, null, h("main", null, h("h1", null, "페이지")))));
+  assert.equal((html.match(/id="main-content"/g) || []).length, 1);
+  assert.match(html, /tabindex="-1" aria-label="본문"/);
+  assert.equal((html.match(/<main/g) || []).length, 1);
+  const app = readFileSync(new URL("../../App.jsx", import.meta.url), "utf8");
+  assert.match(app, /href="#main-content"/);
+});
+test("account image picker remains keyboard reachable and upload policy is unchanged", () => {
+  const source = readFileSync(new URL("../../pages/myPage/MyPage.jsx", import.meta.url), "utf8");
+  assert.match(source, /MAX_PROFILE_IMAGE_SIZE = 20 \* 1024 \* 1024/);
+  assert.match(source, /aria-label="커피챗 프로필 이미지 변경"/);
+  assert.doesNotMatch(source, /className="hidden"/);
+  assert.match(source, /relative h-11 w-16/);
+});
+test("post upload limits remain five images, twenty MiB each and multi-file selection", () => {
+  const create = readFileSync(new URL("../../pages/club/ClubPostCreatePage.jsx", import.meta.url), "utf8");
+  const edit = readFileSync(new URL("../../pages/club/ClubPostDetail.jsx", import.meta.url), "utf8");
+  assert.match(create, /MAX_IMAGE_COUNT = 5/);
+  assert.match(create, /MAX_IMAGE_SIZE = 20 \* 1024 \* 1024/);
+  assert.match(edit, /MAX_POST_IMAGE_COUNT = 5/);
+  assert.match(edit, /MAX_POST_IMAGE_SIZE = 20 \* 1024 \* 1024/);
+  assert.match(create, /accept="image\/png, image\/jpeg" multiple/);
+  assert.match(edit, /multiple/);
+});
+test("detail failures expose direct retry while invalid routes only offer back", () => {
+  const retry = render(h(recruitmentError, { message: "조회 실패", onBack() {}, onRetry() {} }));
+  assert.match(retry, /다시 시도/);
+  assert.match(retry, /돌아가기/);
+  assert.match(retry, /role="alert"/);
+  assert.doesNotMatch(render(h(recruitmentError, { message: "잘못된 접근", onBack() {} })), /다시 시도/);
+});
+test("club creation has an explicit non-submit exit and keeps its submit action", () => {
+  const html = render(h(MemoryRouter, null, h(clubCreation, { account: "ssr-draft-account" })));
+  assert.match(html, /<button[^>]*type="button"[^>]*>취소<\/button>/);
+  assert.match(html, /type="submit"/);
+  assert.match(html, /동아리 생성하기/);
+});
+test("page-local sorting, chat retry and image focus affordances remain explicit", () => {
+  const feed = readFileSync(new URL("../../pages/club/ClubPostPage.jsx", import.meta.url), "utf8");
+  assert.match(feed, /현재 페이지 내 정렬/);
+  assert.match(feed, /aria-describedby="feed-sort-help"/);
+  assert.doesNotMatch(feed.match(/function handleSortChange\([\s\S]*?\n {2}\}/)[0], /setPage/);
+  const chat = readFileSync(new URL("../../pages/coffeeChat/CoffeeChatPage.jsx", import.meta.url), "utf8");
+  assert.match(chat, /\[targetRoomId, retryCount\]/);
+  assert.match(chat, /setRetryCount\(\(count\) => count \+ 1\)/);
+  assert.match(chat, /return \(\) => controller.abort\(\)/);
+  const president = readFileSync(new URL("../../pages/club/PresidentPage.jsx", import.meta.url), "utf8");
+  assert.match(president, /<label className=\{`[^`]*focus-within:outline-theme-focus[^`]*`\}>/);
+});

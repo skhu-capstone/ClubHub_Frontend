@@ -21,14 +21,16 @@
 
 .club-calendar-wrap .fc .fc-toolbar-title {
   color: var(--theme-text);
-  font-size: 28px;
-  font-weight: 800;
-  line-height: 1.2;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 32px;
 }
 
 .club-calendar-wrap .fc .fc-button {
-  border: 1px solid var(--theme-border-strong);
-  border-radius: 10px;
+  border: 1px solid var(--theme-control-border);
+  border-radius: 8px;
+  min-height: 44px;
+  min-width: 44px;
   background: var(--theme-surface);
   box-shadow: none;
   color: var(--theme-secondary);
@@ -50,7 +52,7 @@
 .club-calendar-wrap .fc .fc-button-primary:not(:disabled):active {
   border-color: var(--calendar-link);
   background: var(--calendar-action);
-  color: #ffffff;
+  color: var(--theme-on-action);
 }
 
 .club-calendar-wrap .fc .fc-col-header-cell {
@@ -59,8 +61,8 @@
 }
 
 .club-calendar-wrap .fc .fc-col-header-cell-cushion {
-  color: var(--theme-muted);
-  font-size: 13px;
+  color: var(--theme-secondary);
+  font-size: 14px;
   font-weight: 700;
   text-decoration: none;
 }
@@ -91,7 +93,8 @@
 }
 
 .club-calendar-wrap .fc .fc-day-other .fc-daygrid-day-number {
-  color: var(--theme-border-strong);
+  color: var(--theme-secondary);
+  font-weight: 400;
 }
 
 .club-calendar-wrap .fc .fc-day-today {
@@ -100,14 +103,14 @@
 
 .club-calendar-wrap .fc .fc-day-today .fc-daygrid-day-number {
   background: var(--calendar-action);
-  color: #ffffff;
+  color: var(--theme-on-action);
 }
 
 .club-calendar-wrap .fc .fc-event {
   border: 0;
   border-radius: 8px;
   background: var(--theme-primary);
-  color: #ffffff;
+  color: var(--theme-on-action);
   font-size: 12px;
   font-weight: 600;
   padding: 2px 6px;
@@ -122,9 +125,10 @@
 
 @media (max-width: 767px) {
   .club-calendar-wrap .fc .fc-toolbar {
-    align-items: center;
+    align-items: flex-start;
+    flex-direction: column-reverse;
     gap: 8px;
-    margin-bottom: 14px;
+    margin-bottom: 16px;
   }
 
   .club-calendar-wrap .fc .fc-toolbar-chunk:first-child {
@@ -132,13 +136,13 @@
   }
 
   .club-calendar-wrap .fc .fc-toolbar-title {
-    font-size: 18px;
-    white-space: nowrap;
+    font-size: 20px;
+    line-height: 28px;
   }
 
   .club-calendar-wrap .fc .fc-button {
-    min-height: 36px;
-    padding: 6px 9px;
+    min-height: 44px;
+    padding: 10px 12px;
   }
 
   .club-calendar-wrap .fc .fc-daygrid-day-frame {
@@ -151,7 +155,7 @@
   }
 
   .club-calendar-wrap .fc .fc-col-header-cell-cushion {
-    font-size: 11px;
+    font-size: 12px;
   }
 
   .club-calendar-wrap .fc .fc-daygrid-day-number {
@@ -183,8 +187,22 @@
 
   .club-calendar-wrap .fc .fc-daygrid-more-link {
     display: block;
-    font-size: 10px;
-    line-height: 12px;
+    font-size: 12px;
+    line-height: 20px;
     text-align: center;
   }
+}
+
+.club-calendar-wrap .fc .fc-button:focus-visible,
+.club-calendar-wrap .fc [data-date]:focus-visible {
+  outline: 2px solid var(--theme-focus);
+  outline-offset: 2px;
+}
+.club-calendar-wrap .fc .fc-button:disabled {
+  color: var(--theme-disabled);
+  background: var(--theme-disabled-bg);
+  opacity: 1;
+}
+.club-calendar-wrap .fc .calendar-selected-day {
+  box-shadow: inset 0 0 0 2px var(--theme-focus);
 }

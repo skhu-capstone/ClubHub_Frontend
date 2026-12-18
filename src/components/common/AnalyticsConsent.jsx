@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import Button from "./Button";
 import { useAuth } from "../../context/AuthContext";
 import { setAnalyticsConsent } from "../../utils/analytics";
 import { isUsableAccessToken } from "../../utils/authUtils";
@@ -72,7 +73,7 @@ export default function AnalyticsConsent() {
           setSettingsOpen(true);
           denyButton.current?.focus();
         }}
-        className="theme-footer-link theme-footer-legal cursor-pointer text-xs transition-colors duration-150"
+        className="theme-footer-link theme-footer-legal min-h-11 cursor-pointer rounded text-sm leading-5 transition-colors duration-150"
       >
         분석 설정
       </button>
@@ -80,45 +81,41 @@ export default function AnalyticsConsent() {
         <section
           id="analytics-consent"
           aria-labelledby="analytics-consent-title"
-          className="fixed inset-x-4 bottom-4 z-50 mx-auto max-w-xl rounded-2xl border border-slate-200 bg-white p-4 text-left text-slate-900 shadow-xl dark:border-theme-border-strong dark:bg-theme-surface dark:text-theme-text sm:p-5"
+          className="ui-menu fixed inset-x-4 bottom-4 z-40 mx-auto max-h-[calc(100dvh-32px)] max-w-xl overflow-y-auto p-4 text-left sm:p-6"
         >
           <h2 id="analytics-consent-title" className="text-base font-bold">
             이용 통계 수집 동의
           </h2>
-          <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-theme-muted">
+          <p className="mt-2 text-sm leading-relaxed text-theme-secondary">
             서비스 개선을 위해 Google Analytics로 페이지 조회와 기능 사용 통계를 수집합니다.
             동의는 선택 사항이며, 거부해도 서비스를 이용할 수 있습니다. 선택은 푸터의 분석 설정에서 언제든 바꿀 수 있습니다.
           </p>
           {choice !== null && (
-            <p className="mt-2 text-sm text-slate-600 dark:text-theme-muted">
+            <p className="mt-2 text-sm text-theme-secondary">
               현재 설정 {choice === "granted" ? "동의" : "거부"}
             </p>
           )}
           <div className="mt-4 flex flex-wrap justify-end gap-2">
             {settingsOpen && choice !== null && (
-              <button
-                type="button"
+              <Button variant="ghost"
                 onClick={closeSettings}
-                className="min-h-11 cursor-pointer rounded-lg px-4 text-sm hover:bg-slate-100 dark:hover:bg-theme-raised"
               >
                 닫기
-              </button>
+              </Button>
             )}
-            <button
+            <Button variant="secondary"
               ref={denyButton}
               type="button"
               onClick={() => saveChoice("denied")}
-              className="min-h-11 cursor-pointer rounded-lg border border-slate-300 px-4 text-sm font-semibold hover:bg-slate-100 dark:border-theme-border-strong dark:hover:bg-theme-raised"
             >
               거부
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button variant="secondary"
               onClick={() => saveChoice("granted")}
               className="min-h-11 cursor-pointer rounded-lg border border-slate-300 px-4 text-sm font-semibold hover:bg-slate-100 dark:border-theme-border-strong dark:hover:bg-theme-raised"
             >
               동의
-            </button>
+            </Button>
           </div>
         </section>
       )}

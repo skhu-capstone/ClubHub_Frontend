@@ -1,5 +1,9 @@
 import { useState, useRef, useEffect } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
+import PageContainer from "../../components/common/PageContainer";
+import Button from "../../components/common/Button";
+import FormFeedback from "../../components/common/FormFeedback";
+import InlineNotice from "../../components/common/InlineNotice";
 import PostNoticeCheckbox from "../../components/common/PostNoticeCheckbox";
 import {
   Heart,
@@ -26,7 +30,6 @@ import { useAuth } from "../../context/AuthContext";
 import { canEditClubPost, canDeletePost } from "../../utils/postPermissions";
 import { getPostActionErrorMessage } from "../../utils/postActionErrors";
 import {
-  DEFAULT_FEED_IMAGE,
   getContentImageUrl,
   isValidImageUrl,
 } from "../../utils/imageUtils";
@@ -146,9 +149,17 @@ function PostEditor({ post, postId, onClose }) {
       currentFiles.filter((_, index) => index !== targetIndex)
     );
   };
+  const requestCancel = () => {
+    if (updateMutation.isPending) return;
+    const dirty = title !== (post.title ?? "") || content !== (post.content ?? "")
+      || isNotice !== (post.postType === "NOTICE") || imageFiles.length > 0
+      || JSON.stringify(imageUrls) !== JSON.stringify(post.imageUrls ?? []);
+    if (dirty && !window.confirm("수정 중인 내용을 취소하시겠습니까? 변경 내용은 저장되지 않습니다.")) return;
+    onClose();
+  };
 
   return (
-    <form className="flex flex-col gap-4" onSubmit={(event) => {
+    <form className="flex flex-col gap-6" aria-busy={updateMutation.isPending} onSubmit={(event) => {
       event.preventDefault();
       if (!isValid || updateMutation.isPending
         || !canEditClubPost(post, user, localStorage.getItem("accessToken"))) return;
@@ -161,35 +172,35 @@ function PostEditor({ post, postId, onClose }) {
         postType: isNotice ? "NOTICE" : "GENERAL",
       });
     }}>
-      <h2 className="text-base font-semibold text-gray-900 dark:text-theme-text">게시글 수정</h2>
+      <h2 className="ui-section-title">게시글 수정</h2>
       <PostNoticeCheckbox checked={isNotice} onChange={setIsNotice} disabled={updateMutation.isPending} />
-      <label className="flex flex-col gap-2 text-sm font-medium text-gray-700 dark:text-theme-secondary">
+      <label className="flex min-w-0 flex-col gap-2 text-sm font-semibold leading-5 text-theme-secondary">
         제목
         <input autoFocus required maxLength={50} value={title}
           onChange={(event) => setTitle(event.target.value)} disabled={updateMutation.isPending}
-          className="w-full rounded-lg border border-gray-300 dark:border-theme-border-strong p-3 outline-none focus:border-blue-500 dark:focus:border-theme-focus" />
-        <span className="text-right text-xs text-gray-400 dark:text-theme-muted">{title.length}/50</span>
+          className="ui-input" />
+        <span className="text-right text-xs text-theme-muted">{title.length}/50</span>
       </label>
-      <label className="flex flex-col gap-2 text-sm font-medium text-gray-700 dark:text-theme-secondary">
+      <label className="flex min-w-0 flex-col gap-2 text-sm font-semibold leading-5 text-theme-secondary">
         내용
         <textarea required maxLength={1000} rows={8} value={content}
           onChange={(event) => setContent(event.target.value)} disabled={updateMutation.isPending}
-          className="w-full resize-y rounded-lg border border-gray-300 dark:border-theme-border-strong p-3 outline-none focus:border-blue-500 dark:focus:border-theme-focus" />
-        <span className="text-right text-xs text-gray-400 dark:text-theme-muted">{content.length}/1000</span>
+          className="ui-input min-h-48 resize-y" />
+        <span className="text-right text-xs text-theme-muted">{content.length}/1000</span>
       </label>
       <fieldset
         disabled={updateMutation.isPending}
-        className="rounded-xl border border-slate-200 dark:border-theme-border bg-slate-50 dark:bg-theme-subtle p-4 disabled:opacity-60"
+        className="min-w-0 border-y border-theme-border py-6"
       >
         <legend className="sr-only">첨부 이미지</legend>
         <div className="mb-4 flex items-start justify-between gap-4">
           <div>
-            <h3 className="text-sm font-semibold text-gray-800 dark:text-theme-text">첨부 이미지</h3>
-            <p className="mt-1 text-xs leading-5 text-gray-500 dark:text-theme-muted">
+            <h3 className="text-sm font-semibold text-theme-text">첨부 이미지</h3>
+            <p className="mt-2 text-sm leading-5 text-theme-muted">
               PNG, JPG · 각 20MB 이하 · 최대 {MAX_POST_IMAGE_COUNT}장
             </p>
           </div>
-          <span className="shrink-0 rounded-full bg-white dark:bg-theme-surface px-2.5 py-1 text-xs font-semibold text-slate-600 dark:text-theme-secondary shadow-sm dark:shadow-theme-shadow ring-1 ring-slate-200 dark:ring-theme-border">
+          <span className="shrink-0 text-xs font-semibold leading-5 text-theme-secondary tabular-nums">
             {selectedImageCount}/{MAX_POST_IMAGE_COUNT}장
           </span>
         </div>
@@ -198,14 +209,14 @@ function PostEditor({ post, postId, onClose }) {
           {imageUrls.map((url, index) => (
             <div
               key={`${index}-${url}`}
-              className="group relative aspect-square overflow-hidden rounded-lg bg-white dark:bg-theme-surface ring-1 ring-slate-200 dark:ring-theme-border"
+              className="group relative aspect-square overflow-hidden rounded-lg bg-theme-surface ring-1 ring-theme-border"
             >
               <img
                 src={getContentImageUrl(url)}
                 alt={`기존 이미지 ${index + 1}`}
                 className="h-full w-full object-cover"
               />
-              <span className="absolute bottom-2 left-2 rounded-md bg-black/60 px-2 py-1 text-[11px] font-medium text-white">
+              <span className="absolute bottom-2 left-2 rounded bg-black/60 px-2 py-1 text-xs font-medium text-white">
                 {index + 1}
               </span>
               <button
@@ -213,7 +224,7 @@ function PostEditor({ post, postId, onClose }) {
                 onClick={() => setImageUrls((urls) => urls.filter((_, i) => i !== index))}
                 aria-label={`기존 이미지 ${index + 1} 삭제`}
                 title="이미지 삭제"
-                className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full bg-black/65 text-white transition-colors hover:bg-red-600 disabled:cursor-not-allowed"
+                className="ui-button ui-button-secondary ui-button-icon absolute right-2 top-2"
               >
                 <X size={16} aria-hidden="true" />
               </button>
@@ -222,10 +233,10 @@ function PostEditor({ post, postId, onClose }) {
           {imageFiles.map((file, index) => (
             <div
               key={`${file.name}-${file.size}-${file.lastModified}`}
-              className="relative aspect-square overflow-hidden rounded-lg bg-white dark:bg-theme-surface ring-2 ring-blue-500 dark:ring-theme-focus ring-offset-2 dark:ring-offset-theme-surface ring-offset-slate-50"
+              className="relative aspect-square overflow-hidden rounded-lg bg-theme-surface ring-2 ring-theme-focus ring-offset-2 ring-offset-theme-page"
             >
               <SelectedImagePreview file={file} index={index} />
-              <span className="absolute bottom-2 left-2 max-w-[calc(100%-1rem)] truncate rounded-md bg-blue-600 dark:bg-theme-primary px-2 py-1 text-[11px] font-medium text-white">
+              <span className="absolute bottom-2 left-2 max-w-[calc(100%-1rem)] truncate rounded bg-theme-primary px-2 py-1 text-xs font-medium text-white">
                 새 이미지 {index + 1}
               </span>
               <button
@@ -233,14 +244,14 @@ function PostEditor({ post, postId, onClose }) {
                 onClick={() => removeSelectedImage(index)}
                 aria-label={`새 이미지 ${index + 1} 선택 취소`}
                 title="선택 취소"
-                className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full bg-black/65 text-white transition-colors hover:bg-red-600 disabled:cursor-not-allowed"
+                className="ui-button ui-button-secondary ui-button-icon absolute right-2 top-2"
               >
                 <X size={16} aria-hidden="true" />
               </button>
             </div>
           ))}
           {canAddImage && (
-            <label className="flex aspect-square cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-slate-300 dark:border-theme-border-strong bg-white dark:bg-theme-surface text-slate-500 dark:text-theme-muted transition-colors hover:border-blue-500 dark:hover:border-theme-focus hover:bg-blue-50 dark:hover:bg-theme-accent-hover hover:text-blue-600 dark:hover:text-theme-link">
+            <label className="relative flex aspect-square cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-theme-control-border bg-theme-surface text-theme-secondary hover:bg-theme-hover focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-theme-focus">
               <span className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 dark:bg-theme-subtle">
                 <ImagePlus size={20} aria-hidden="true" />
               </span>
@@ -253,22 +264,23 @@ function PostEditor({ post, postId, onClose }) {
                 accept="image/png,image/jpeg"
                 multiple
                 onChange={handleImageChange}
-                className="hidden"
+                aria-label="첨부 이미지 추가"
+                className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
               />
             </label>
           )}
         </div>
-        {imageError && <p role="alert" className="mt-3 text-sm text-red-500 dark:text-theme-danger">{imageError}</p>}
+        <FormFeedback message={imageError} className="mt-4" />
       </fieldset>
-      {updateMutation.isError && <p role="alert" className="text-sm text-red-500 dark:text-theme-danger">{errorMessage}</p>}
+      <FormFeedback message={updateMutation.isError ? errorMessage : ""} />
       {updateMutation.isError && hasUploadedImage && (
-        <p role="alert" className="text-xs text-amber-700 dark:text-theme-warning">사진은 업로드되었지만 수정 저장에 실패했습니다. 저장을 다시 눌러 완료해주세요. 취소해도 업로드된 사진은 남아 있을 수 있습니다.</p>
+        <p role="alert" className="text-sm leading-5 text-theme-warning">사진은 업로드되었지만 수정 저장에 실패했습니다. 저장을 다시 눌러 완료해주세요. 취소해도 업로드된 사진은 남아 있을 수 있습니다.</p>
       )}
       <div className="grid grid-cols-2 gap-2 sm:flex sm:justify-end">
-        <button type="button" onClick={onClose} disabled={updateMutation.isPending}
-          className="rounded-lg border border-gray-300 dark:border-theme-border-strong min-h-11 px-4 py-2 text-sm disabled:opacity-50">취소</button>
+        <button type="button" onClick={requestCancel} disabled={updateMutation.isPending}
+          className="ui-button ui-button-secondary">취소</button>
         <button type="submit" disabled={!isValid || updateMutation.isPending}
-          className="rounded-lg bg-[#0B72B9] dark:bg-theme-primary min-h-11 px-4 py-2 text-sm text-white disabled:cursor-not-allowed disabled:bg-gray-400 dark:disabled:bg-theme-disabled-bg">
+          className="ui-button ui-button-primary">
           {updateMutation.isPending ? "저장 중..." : "저장"}
         </button>
       </div>
@@ -280,82 +292,27 @@ function PostEditor({ post, postId, onClose }) {
 function ImageCarousel({ images }) {
   const [idx, setIdx] = useState(0);
   const [brokenImageIndexes, setBrokenImageIndexes] = useState([]);
-  const validImages = Array.isArray(images)
-    ? images.filter(isValidImageUrl)
-    : [];
-
-  if (validImages.length === 0) {
-    return <img src={DEFAULT_FEED_IMAGE} alt="동아리 게시물 기본 이미지"
-      className="block h-auto w-full rounded-2xl" />;
-  }
-
-  const imageUrl = brokenImageIndexes.includes(idx)
-    ? DEFAULT_FEED_IMAGE
-    : getContentImageUrl(validImages[idx], DEFAULT_FEED_IMAGE);
-
-  return (
-    <div className="relative w-full rounded-2xl overflow-hidden bg-slate-200 dark:bg-theme-raised">
-      <img
-        src={imageUrl}
-        alt={`이미지 ${idx + 1}`}
-        className="block h-auto w-full"
-        onError={() =>
-          setBrokenImageIndexes((prev) =>
-            prev.includes(idx) ? prev : [...prev, idx]
-          )
-        }
-      />
-      {idx > 0 && (
-        <button
-          onClick={() => setIdx((i) => i - 1)}
-          className="absolute left-3 top-1/2 -translate-y-1/2 w-11 h-11 sm:w-8 sm:h-8 flex items-center justify-center rounded-full bg-black/40 hover:bg-black/60 transition-colors cursor-pointer"
-        >
-          <ChevronLeft size={18} strokeWidth={2} className="text-white" />
-        </button>
-      )}
-      {idx < validImages.length - 1 && (
-        <button
-          onClick={() => setIdx((i) => i + 1)}
-          className="absolute right-3 top-1/2 -translate-y-1/2 w-11 h-11 sm:w-8 sm:h-8 flex items-center justify-center rounded-full bg-black/40 hover:bg-black/60 transition-colors cursor-pointer"
-        >
-          <ChevronRight size={18} strokeWidth={2} className="text-white" />
-        </button>
-      )}
-      {validImages.length > 1 && (
-        <>
-          <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5">
-            {validImages.map((_, i) => (
-              <button
-                key={i}
-                onClick={() => setIdx(i)}
-                className={`w-1.5 h-1.5 rounded-full transition-all duration-200 cursor-pointer ${i === idx ? "bg-white scale-125" : "bg-white/50"}`}
-              />
-            ))}
-          </div>
-          <span className="absolute top-3 right-3 text-xs text-white bg-black/40 rounded-full px-2 py-0.5">
-            {idx + 1} / {validImages.length}
-          </span>
-        </>
-      )}
-    </div>
-  );
+  const validImages = Array.isArray(images) ? images.filter(isValidImageUrl) : [];
+  if (validImages.length === 0) return null;
+  return <section aria-label="첨부 이미지" className="min-w-0">
+    {brokenImageIndexes.includes(idx) ? <InlineNotice>이미지 {idx + 1}을 불러오지 못했습니다. 다른 첨부 이미지를 확인해주세요.</InlineNotice>
+      : <img src={getContentImageUrl(validImages[idx], "")} alt={`첨부 이미지 ${idx + 1}`} className="block h-auto w-full rounded-lg"
+        onError={() => setBrokenImageIndexes((previous) => previous.includes(idx) ? previous : [...previous, idx])} />}
+    {validImages.length > 1 && <div className="mt-4 flex flex-col items-center gap-3">
+      <div className="flex items-center justify-center gap-3">
+        <Button variant="secondary" size="icon" aria-label="이전 이미지" title="이전 이미지" disabled={idx === 0} onClick={() => setIdx((i) => i - 1)}><ChevronLeft className="h-5 w-5" aria-hidden="true" /></Button>
+        <span className="min-w-16 text-center text-sm text-theme-secondary tabular-nums" aria-live="polite">{idx + 1} / {validImages.length}</span>
+        <Button variant="secondary" size="icon" aria-label="다음 이미지" title="다음 이미지" disabled={idx === validImages.length - 1} onClick={() => setIdx((i) => i + 1)}><ChevronRight className="h-5 w-5" aria-hidden="true" /></Button>
+      </div>
+      <div className="flex flex-wrap justify-center gap-2" role="group" aria-label="이미지 선택">
+        {validImages.map((_, index) => <Button key={index} variant={index === idx ? "primary" : "ghost"} size="icon" aria-label={`이미지 ${index + 1} 보기`} aria-pressed={index === idx} onClick={() => setIdx(index)}>{index + 1}</Button>)}
+      </div>
+    </div>}
+  </section>;
 }
 
-// ─── 스켈레톤 ─────────────────────────────────────────────────────────────────
 function Skeleton() {
-  return (
-    <div className="max-w-2xl mx-auto px-4 py-6 sm:px-6 sm:py-8 flex flex-col gap-3 animate-pulse">
-      <div
-        className="w-full rounded-2xl bg-slate-200 dark:bg-theme-raised"
-        style={{ aspectRatio: "3 / 2" }}
-      />
-      <div className="bg-white dark:bg-theme-surface rounded-2xl px-4 py-4 sm:px-6 sm:py-5 flex flex-col gap-3">
-        <div className="h-4 w-1/3 bg-slate-200 dark:bg-theme-raised rounded" />
-        <div className="h-3 w-full bg-slate-100 dark:bg-theme-subtle rounded" />
-        <div className="h-3 w-5/6 bg-slate-100 dark:bg-theme-subtle rounded" />
-      </div>
-    </div>
-  );
+  return <PageContainer><div role="status" aria-busy="true"><p className="sr-only">게시글을 불러오는 중입니다.</p><div aria-hidden="true" className="flex flex-col gap-6 motion-safe:animate-pulse"><div className="h-8 w-2/3 rounded bg-theme-raised" /><div className="aspect-[3/2] w-full rounded-lg bg-theme-subtle" /></div></div></PageContainer>;
 }
 
 // ─── 댓글 아이템 ─────────────────────────────────────────────────────────────
@@ -372,10 +329,10 @@ function CommentItem({ comment, canDelete, onDelete, isDeleting, isDeletePending
       </div>
       <div className="min-w-0 flex flex-col gap-0.5 flex-1">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="break-words [overflow-wrap:anywhere] text-xs font-medium text-gray-700 dark:text-theme-secondary">
+          <span className="break-words [overflow-wrap:anywhere] text-sm font-semibold leading-5 text-theme-secondary">
             {comment.writerName}
           </span>
-          <span className="text-xs text-gray-400 dark:text-theme-muted">
+          <span className="text-xs text-theme-muted">
             {formatDate(comment.createdAt)}
           </span>
           {canDelete && (
@@ -384,16 +341,16 @@ function CommentItem({ comment, canDelete, onDelete, isDeleting, isDeletePending
               onClick={onDelete}
               disabled={isDeletePending}
               aria-label={`${comment.writerName ?? "사용자"}님의 댓글 삭제`}
-              className="ml-auto shrink-0 cursor-pointer text-xs text-red-500 dark:text-theme-danger hover:text-red-700 dark:hover:text-theme-danger disabled:cursor-not-allowed disabled:text-gray-400 dark:disabled:text-theme-disabled"
+              className="ui-button ui-button-ghost ml-auto shrink-0"
             >
               {isDeleting ? "삭제 중..." : "삭제"}
             </button>
           )}
         </div>
-        <p className="whitespace-pre-wrap [overflow-wrap:anywhere] text-sm text-gray-700 dark:text-theme-secondary leading-relaxed">
+        <p className="whitespace-pre-wrap text-base leading-6 text-theme-secondary [overflow-wrap:anywhere]">
           {comment.content}
         </p>
-        {deleteError && <p role="alert" className="text-xs text-red-500 dark:text-theme-danger">{deleteError}</p>}
+        {deleteError && <p role="alert" className="text-sm leading-5 text-theme-danger-foreground">{deleteError}</p>}
       </div>
     </div>
   );
@@ -572,17 +529,7 @@ export default function ClubPostDetail() {
 
   if (isError || !post) {
     return (
-      <div className="min-h-screen bg-slate-50 dark:bg-theme-page flex flex-col items-center justify-center gap-3 px-4 text-center">
-        <p className="text-gray-400 dark:text-theme-muted text-sm">
-          {error?.response?.status === 404 ? "삭제된 게시글입니다." : error?.message || "게시글을 찾을 수 없어요."}
-        </p>
-        <button
-          onClick={handleBack}
-          className="text-sm text-indigo-500 dark:text-theme-link hover:text-indigo-700 dark:hover:text-theme-link transition-colors cursor-pointer"
-        >
-          돌아가기
-        </button>
-      </div>
+      <PageContainer><InlineNotice type="error">{error?.response?.status === 404 ? "삭제된 게시글입니다." : error?.message || "게시글을 찾을 수 없어요."}</InlineNotice><Button variant="secondary" className="mt-6" onClick={handleBack}>돌아가기</Button></PageContainer>
     );
   }
 
@@ -595,162 +542,55 @@ export default function ClubPostDetail() {
   const isEditing = canEdit && editingPostId === currentPostId;
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-theme-page">
-      <main className="max-w-2xl mx-auto px-4 py-6 sm:px-6 sm:py-8 flex flex-col gap-0">
-        <ImageCarousel key={JSON.stringify(post.imageUrls)} images={post.imageUrls} />
-
-        <div className="bg-white dark:bg-theme-surface rounded-2xl shadow-sm dark:shadow-theme-shadow px-4 py-4 sm:px-6 sm:py-5 flex flex-col gap-4 mt-3">
-          <div className="flex flex-wrap items-center justify-between gap-3">
+    <PageContainer>
+      <Button variant="ghost" onClick={handleBack} className="mb-6">돌아가기</Button>
+      <article className="flex min-w-0 flex-col gap-6">
+        <header className="border-b border-theme-border pb-6">
+          <h1 className="ui-page-title break-keep">{post.title || "동아리 게시글"}</h1>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
             <div className="flex min-w-0 flex-wrap items-center gap-2">
-              <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-indigo-100 dark:bg-theme-accent text-xs font-semibold text-indigo-600 dark:text-theme-link">
-                {post.writerName?.[0] ?? "?"}
-              </div>
-              <span className="max-w-40 truncate text-sm font-medium text-gray-700 dark:text-theme-secondary">
-                {post.writerName}
-              </span>
-              <span className="shrink-0 text-xs text-gray-400 dark:text-theme-muted">
-                {formatDate(post.createdAt)}
-              </span>
-              {post.postType === "NOTICE" && (
-                <span className="shrink-0 rounded-full border border-amber-200 dark:border-theme-warning-border bg-amber-50 dark:bg-theme-warning-bg px-2.5 py-0.5 text-xs font-medium text-amber-700 dark:text-theme-warning">
-                  공지
-                </span>
-              )}
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-theme-accent text-xs font-semibold text-theme-link">{post.writerName?.[0] ?? "?"}</span>
+              <span className="text-sm font-semibold leading-5 text-theme-secondary [overflow-wrap:anywhere]">{post.writerName}</span>
+              <span className="text-xs leading-5 text-theme-muted tabular-nums">{formatDate(post.createdAt)}</span>
+              {post.postType === "NOTICE" && <span className="rounded-full border border-theme-warning-border bg-theme-warning-bg px-2 text-xs font-semibold leading-5 text-theme-warning">공지</span>}
             </div>
-
-            <div className="flex shrink-0 items-center gap-2">
-              {canEdit && !isEditing && (
-                <button
-                  type="button"
-                  onClick={() => setEditingPostId(currentPostId)}
-                  disabled={deleteMutation.isPending}
-                  className="inline-flex h-11 sm:h-8 items-center gap-1.5 rounded-lg border border-blue-200 dark:border-theme-border bg-white dark:bg-theme-surface px-3 text-xs font-semibold text-blue-600 dark:text-theme-link transition-colors hover:border-blue-300 dark:hover:border-theme-focus hover:bg-blue-50 dark:hover:bg-theme-accent-hover disabled:cursor-not-allowed disabled:border-gray-200 dark:disabled:border-theme-border disabled:text-gray-400 dark:disabled:text-theme-disabled"
-                >
-                  <Pencil size={14} aria-hidden="true" />
-                  수정
-                </button>
-              )}
-              {canDelete && (
-                <button
-                  type="button"
-                  onClick={handleDeletePost}
-                  disabled={deleteMutation.isPending || isEditing}
-                  className="inline-flex h-11 sm:h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-red-200 dark:border-theme-danger-border bg-white dark:bg-theme-surface px-3 text-xs font-semibold text-red-500 dark:text-theme-danger transition-colors hover:border-red-300 dark:hover:border-theme-danger-border hover:bg-red-50 dark:hover:bg-theme-danger-bg disabled:cursor-not-allowed disabled:border-gray-200 dark:disabled:border-theme-border disabled:text-gray-400 dark:disabled:text-theme-disabled"
-                >
-                  <Trash2 size={14} aria-hidden="true" />
-                  {deleteMutation.isPending ? "삭제 중" : "삭제"}
-                </button>
-              )}
+            <div className="flex flex-wrap gap-3">
+              {canEdit && !isEditing && <Button variant="secondary" onClick={() => setEditingPostId(currentPostId)} disabled={deleteMutation.isPending}><Pencil className="h-4 w-4" aria-hidden="true" />수정</Button>}
+              {canDelete && <Button variant="danger" onClick={handleDeletePost} pending={deleteMutation.isPending} disabled={isEditing}><Trash2 className="h-4 w-4" aria-hidden="true" />{deleteMutation.isPending ? "삭제 중..." : "삭제"}</Button>}
             </div>
           </div>
-
-          {isEditing ? (
-            <PostEditor key={currentPostId} post={post} postId={currentPostId} onClose={() => setEditingPostId(null)} />
-          ) : (
-            <>
-          {post.title && (
-            <h2 className="break-words [overflow-wrap:anywhere] text-base font-semibold text-gray-900 dark:text-theme-text">
-              {post.title}
-            </h2>
-          )}
-
-          <p className="max-w-full whitespace-pre-wrap break-words [overflow-wrap:anywhere] text-sm leading-relaxed text-gray-800 dark:text-theme-text">
-            {post.content}
-          </p>
-            </>
-          )}
-
-          <div className="flex items-center gap-4 pt-1 border-t border-gray-100 dark:border-theme-border">
-            <button
-              onClick={handleLike}
-              disabled={likeMutation.isPending}
-              className={`flex items-center gap-1.5 text-sm transition-colors duration-150 cursor-pointer disabled:cursor-not-allowed ${liked ? "text-rose-500 dark:text-theme-danger" : "text-gray-400 dark:text-theme-muted hover:text-rose-400 dark:hover:text-theme-danger"}`}
-            >
-              <Heart
-                size={16}
-                strokeWidth={1.8}
-                fill={liked ? "currentColor" : "none"}
-                className={`transition-transform duration-150 ${likeMutation.isPending ? "scale-90 opacity-60" : liked ? "scale-110" : "scale-100"}`}
-              />
-              {likeCount}
-            </button>
-            <span className="flex items-center gap-1.5 text-sm text-gray-400 dark:text-theme-muted">
-              <MessageCircle size={16} strokeWidth={1.8} />
-              {comments.length}
-            </span>
+        </header>
+        {isEditing ? <PostEditor key={currentPostId} post={post} postId={currentPostId} onClose={() => setEditingPostId(null)} />
+          : <>
+            <p className="whitespace-pre-wrap text-base leading-7 text-theme-text [overflow-wrap:anywhere]">{post.content}</p>
+            <ImageCarousel key={JSON.stringify(post.imageUrls)} images={post.imageUrls} />
+          </>}
+        <div className="flex items-center gap-4 border-y border-theme-border py-3">
+          <Button variant="ghost" onClick={handleLike} pending={likeMutation.isPending} aria-pressed={liked} aria-label={liked ? "좋아요 취소" : "좋아요"}>
+            <Heart className="h-5 w-5" fill={liked ? "currentColor" : "none"} aria-hidden="true" /><span className="tabular-nums">{likeCount}</span>
+          </Button>
+          <span className="inline-flex items-center gap-2 text-sm text-theme-secondary"><MessageCircle className="h-5 w-5" aria-hidden="true" /><span className="sr-only">댓글</span><span className="tabular-nums">{comments.length}</span></span>
+        </div>
+        {likeMutation.isError && <InlineNotice type="error">{getPostActionErrorMessage(likeMutation.error, "좋아요 변경에 실패했습니다. 다시 시도해주세요.")}</InlineNotice>}
+      </article>
+      <section className="mt-8 flex min-w-0 flex-col gap-6 lg:mt-10" aria-labelledby="comments-title">
+        <h2 id="comments-title" className="ui-section-title">댓글 <span className="text-base font-normal text-theme-muted tabular-nums">{comments.length}</span></h2>
+        {comments.length === 0 ? <p className="text-base leading-6 text-theme-secondary">아직 댓글이 없어요. 첫 댓글을 남겨보세요!</p>
+          : <div className="flex flex-col gap-6">
+            {comments.map((c, idx) => <CommentItem key={`${currentPostId}-${c.commentId ?? idx}`} comment={c}
+              canDelete={canDeletePost(c, user, localStorage.getItem("accessToken")) && c.commentId != null} onDelete={() => handleDeleteComment(c.commentId)}
+              isDeletePending={deleteCommentMutation.isPending} isDeleting={deleteCommentMutation.isPending && deleteCommentMutation.variables === c.commentId}
+              deleteError={deleteCommentMutation.variables === c.commentId ? deleteCommentError : ""} />)}
+          </div>}
+        <FormFeedback message={commentMutation.isError ? getPostActionErrorMessage(commentMutation.error, "댓글 작성에 실패했습니다. 다시 시도해주세요.") : ""} />
+        <div className="flex flex-col gap-2">
+          <label htmlFor="post-comment" className="ui-label">댓글 작성</label>
+          <div className="flex min-w-0 items-start gap-2">
+            <input id="post-comment" ref={commentInputRef} type="text" value={commentText} onChange={(event) => setCommentText(event.target.value)} onKeyDown={handleKeyDown} placeholder="댓글을 입력하세요..." disabled={commentMutation.isPending} className="ui-input min-w-0 flex-1" />
+            <Button size="icon" onClick={handleCommentSubmit} pending={commentMutation.isPending} disabled={!commentText.trim()} aria-label="댓글 등록" title="댓글 등록"><Send className="h-5 w-5" aria-hidden="true" /></Button>
           </div>
         </div>
-
-        {likeMutation.isError && (
-          <p role="alert" className="mt-2 text-sm text-red-500 dark:text-theme-danger">
-            {getPostActionErrorMessage(likeMutation.error, "좋아요 변경에 실패했습니다. 다시 시도해주세요.")}
-          </p>
-        )}
-
-        <div className="bg-white dark:bg-theme-surface rounded-2xl shadow-sm dark:shadow-theme-shadow px-4 py-4 sm:px-6 sm:py-5 mt-2 flex flex-col gap-4">
-          <p className="text-sm font-semibold text-gray-700 dark:text-theme-secondary">
-            댓글
-            {comments.length > 0 && (
-              <span className="ml-1.5 text-xs font-normal text-gray-400 dark:text-theme-muted">
-                {comments.length}
-              </span>
-            )}
-          </p>
-
-          {comments.length === 0 ? (
-            <p className="text-sm text-gray-400 dark:text-theme-muted">
-              아직 댓글이 없어요. 첫 댓글을 남겨보세요!
-            </p>
-          ) : (
-            <div className="flex flex-col gap-4">
-              {comments.map((c, idx) => (
-                <CommentItem
-                  key={`${currentPostId}-${c.commentId ?? idx}`}
-                  comment={c}
-                  canDelete={canDeletePost(c, user, localStorage.getItem("accessToken")) && c.commentId != null}
-                  onDelete={() => handleDeleteComment(c.commentId)}
-                  isDeletePending={deleteCommentMutation.isPending}
-                  isDeleting={deleteCommentMutation.isPending && deleteCommentMutation.variables === c.commentId}
-                  deleteError={deleteCommentMutation.variables === c.commentId ? deleteCommentError : ""}
-                />
-              ))}
-            </div>
-          )}
-
-          {commentMutation.isError && (
-            <p role="alert" className="text-xs text-red-500 dark:text-theme-danger">
-              {getPostActionErrorMessage(commentMutation.error, "댓글 작성에 실패했습니다. 다시 시도해주세요.")}
-            </p>
-          )}
-
-          <div
-            className={`flex items-center gap-2 border rounded-xl px-4 py-2.5 transition-colors ${commentMutation.isPending ? "border-gray-100 dark:border-theme-border bg-gray-50 dark:bg-theme-subtle" : "border-gray-200 dark:border-theme-border focus-within:border-indigo-300 dark:focus-within:border-theme-focus"}`}
-          >
-            <input
-              ref={commentInputRef}
-              type="text"
-              value={commentText}
-              onChange={(e) => setCommentText(e.target.value)}
-              onKeyDown={handleKeyDown}
-              placeholder="댓글을 입력하세요..."
-              disabled={commentMutation.isPending}
-              className="min-w-0 flex-1 text-base sm:text-sm text-gray-700 dark:text-theme-secondary placeholder-gray-400 dark:placeholder:text-theme-muted outline-none bg-transparent disabled:opacity-50"
-            />
-            <button
-              onClick={handleCommentSubmit}
-              disabled={!commentText.trim() || commentMutation.isPending}
-              aria-label="댓글 등록"
-              className={`flex h-11 w-11 shrink-0 items-center justify-center transition-colors duration-150 cursor-pointer disabled:cursor-not-allowed ${commentText.trim() && !commentMutation.isPending ? "text-indigo-600 dark:text-theme-link hover:text-indigo-800 dark:hover:text-theme-link" : "text-gray-300 dark:text-theme-muted"}`}
-            >
-              {commentMutation.isPending ? (
-                <span className="text-xs text-gray-400 dark:text-theme-muted">등록 중...</span>
-              ) : (
-                <Send size={15} strokeWidth={2} />
-              )}
-            </button>
-          </div>
-        </div>
-      </main>
-    </div>
+      </section>
+    </PageContainer>
   );
 }

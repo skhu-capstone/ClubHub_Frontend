@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { useLocation } from "react-router-dom";
-import { Search, Coffee, Loader2, AlertCircle } from "lucide-react";
+import { Search, Coffee, Loader2, AlertCircle, RefreshCw } from "lucide-react";
+import Button from "../../components/common/Button";
 import ChatRoom from "./ChatRoom";
 import CoffeeChatAvatar from "../../components/common/CoffeeChatAvatar";
 
@@ -28,10 +29,11 @@ function RoomItem({ room, isActive, onClick }) {
   return (
     <button
       onClick={onClick}
-      className={`w-full flex items-center gap-3 px-4 py-3.5 transition-colors duration-100 cursor-pointer text-left border-l-2 ${
+      aria-pressed={isActive}
+      className={`w-full min-h-16 flex items-center gap-3 px-4 py-4 transition-colors duration-100 cursor-pointer text-left ${
         isActive
-          ? "bg-blue-50 dark:bg-theme-accent border-blue-400 dark:border-theme-focus"
-          : "hover:bg-slate-50 dark:hover:bg-theme-hover border-transparent"
+          ? "bg-theme-accent text-theme-link"
+          : "text-theme-secondary hover:bg-theme-hover"
       }`}
     >
       {/* 아바타 */}
@@ -53,13 +55,13 @@ function RoomItem({ room, isActive, onClick }) {
           <span
             className={`text-sm truncate ${
               room.unreadCount > 0
-                ? "font-semibold text-gray-900 dark:text-theme-text"
-                : "font-medium text-gray-700 dark:text-theme-secondary"
+                ? "font-semibold text-theme-text"
+                : "font-medium text-theme-secondary"
             }`}
           >
             {room.targetUserName}
           </span>
-          <span className="text-xs text-gray-400 dark:text-theme-muted shrink-0 ml-2">
+          <span className="text-xs text-theme-muted shrink-0 ml-2">
             {formatTime(room.lastMessageAt)}
           </span>
         </div>
@@ -67,14 +69,14 @@ function RoomItem({ room, isActive, onClick }) {
           <p
             className={`text-xs truncate ${
               room.unreadCount > 0
-                ? "text-gray-700 dark:text-theme-secondary font-medium"
-                : "text-gray-400 dark:text-theme-muted"
+                ? "text-theme-secondary font-medium"
+                : "text-theme-muted"
             }`}
           >
             {room.lastMessage}
           </p>
           {room.unreadCount > 0 && (
-            <span className="shrink-0 min-w-[18px] h-[18px] rounded-full bg-blue-500 dark:bg-theme-primary text-white text-xs font-semibold flex items-center justify-center px-1">
+            <span className="shrink-0 min-w-[18px] h-[18px] rounded-full bg-theme-primary text-white text-xs font-semibold flex items-center justify-center px-1">
               {room.unreadCount > 99 ? "99+" : room.unreadCount}
             </span>
           )}
@@ -94,19 +96,24 @@ export default function CoffeeChatPage() {
   const [error, setError] = useState(null);
   const [search, setSearch] = useState("");
   const [selectedRoom, setSelectedRoom] = useState(null);
+  const [retryCount, setRetryCount] = useState(0);
 
   // ── 채팅방 목록 API 로드 ────────────────────────────────────────────────
   useEffect(() => {
+    const controller = new AbortController();
     const token = localStorage.getItem("accessToken");
 
     fetch(`${API_BASE}/api/chat/rooms`, {
       headers: { Authorization: token ? `Bearer ${token}` : "" },
+      signal: controller.signal,
     })
       .then((res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return res.json();
       })
       .then((data) => {
+        if (controller.signal.aborted) return;
+        if (data?.success === false) throw new Error("채팅 목록 조회 실패");
         const list = data?.data?.content ?? data?.data ?? [];
         const roomList = Array.isArray(list) ? list : [];
 
@@ -131,11 +138,13 @@ export default function CoffeeChatPage() {
         }
       })
       .catch((e) => {
+        if (controller.signal.aborted) return;
         console.error("[CoffeeChatPage] 목록 로드 실패", e);
         setError("채팅 목록을 불러오지 못했어요.");
       })
-      .finally(() => setLoading(false));
-  }, [targetRoomId]);
+      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    return () => controller.abort();
+  }, [targetRoomId, retryCount]);
 
   // ── 방 선택 시 unreadCount 0으로 초기화 (로컬) ─────────────────────────
   const handleSelectRoom = (room) => {
@@ -182,23 +191,23 @@ export default function CoffeeChatPage() {
   return (
     // 전체 페이지: 헤더 높이만큼 빼서 꽉 채움
     // 헤더가 64px이라고 가정 — 프로젝트에 맞게 조정하세요
-    <div className="flex h-[calc(100dvh-64px)] min-h-0 w-full overflow-hidden">
+    <main aria-label="커피챗 대화" className="mx-auto flex h-[calc(100dvh-64px)] min-h-0 w-full max-w-7xl overflow-hidden bg-theme-surface lg:h-[calc(100dvh-72px)]">
       {/* ── 좌측 채팅 목록 (30%) ─────────────────────────────────────────── */}
       <div
-        className={`${selectedRoom ? "hidden md:flex" : "flex"} min-h-0 w-full flex-col border-r border-gray-100 dark:border-theme-border bg-white dark:bg-theme-surface md:w-80 md:shrink-0 lg:w-[30%]`}
+        className={`${selectedRoom ? "hidden md:flex" : "flex"} min-h-0 w-full flex-col border-r border-theme-border bg-theme-surface md:w-80 md:shrink-0`}
       >
         {/* 헤더 */}
-        <div className="px-5 pt-6 pb-3 shrink-0">
+        <div className="px-4 pt-6 pb-4 shrink-0">
           <div className="flex items-center gap-2 mb-0.5">
             <Coffee size={18} strokeWidth={1.8} className="text-amber-500 dark:text-theme-warning" />
-            <h1 className="text-base font-bold text-gray-900 dark:text-theme-text">커피챗</h1>
+            <h1 className="ui-section-title">커피챗</h1>
             {totalUnread > 0 && (
-              <span className="text-xs font-semibold text-white bg-blue-500 dark:bg-theme-primary rounded-full px-1.5 py-0.5 leading-none">
+              <span className="text-xs font-semibold text-white bg-theme-primary rounded-full px-1.5 py-0.5 leading-none">
                 {totalUnread}
               </span>
             )}
           </div>
-          <p className="text-xs text-gray-400 dark:text-theme-muted">대화를 이어가 보세요</p>
+          <p className="text-sm leading-5 text-theme-muted">대화를 이어가 보세요</p>
           {location.state?.fromNotification && targetRoomId && !loading && !error && !rooms.some((room) => Number(room.chatRoomId) === Number(targetRoomId)) && (
             <p role="alert" className="mt-3 text-sm text-red-500 dark:text-theme-danger">삭제되었거나 접근할 수 없는 채팅방입니다.</p>
           )}
@@ -206,50 +215,54 @@ export default function CoffeeChatPage() {
 
         {/* 검색창 */}
         <div className="px-4 pb-3 shrink-0">
-          <div className="flex items-center gap-2 bg-slate-100 dark:bg-theme-subtle rounded-xl px-3 py-2">
+          <div className="relative flex min-w-0 items-center">
             <Search
               size={13}
               strokeWidth={2}
-              className="text-gray-400 dark:text-theme-muted shrink-0"
+              className="absolute left-3 h-4 w-4 text-theme-muted shrink-0" aria-hidden="true"
             />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="이름 또는 메시지 검색"
-              className="min-w-0 flex-1 text-base sm:text-xs text-gray-700 dark:text-theme-secondary placeholder-gray-400 dark:placeholder:text-theme-muted outline-none bg-transparent"
+              aria-label="이름 또는 메시지 검색"
+              className="ui-input pl-10"
             />
           </div>
         </div>
 
-        <div className="h-px bg-gray-100 dark:bg-theme-subtle mx-4 shrink-0" />
+        <div className="h-px bg-theme-border mx-4 shrink-0" />
 
         {/* 목록 */}
         <div className="min-h-0 flex-1 overflow-y-auto">
           {loading && (
-            <div className="flex items-center justify-center py-12">
-              <Loader2 size={18} className="text-gray-300 dark:text-theme-muted animate-spin" />
+            <div role="status" aria-label="대화 목록을 불러오는 중입니다" className="flex items-center justify-center py-12">
+              <Loader2 size={18} className="text-theme-muted motion-safe:animate-spin" />
             </div>
           )}
 
           {error && !loading && (
-            <div className="flex flex-col items-center justify-center py-12 gap-2">
+            <div role="alert" className="flex flex-col items-center justify-center py-12 gap-2">
               <AlertCircle size={18} className="text-red-300 dark:text-theme-danger" />
-              <p className="text-xs text-gray-400 dark:text-theme-muted">{error}</p>
+              <p className="text-sm leading-5 text-theme-secondary">{error}</p>
+              <Button variant="secondary" onClick={() => { setLoading(true); setError(null); setRetryCount((count) => count + 1); }}>
+                <RefreshCw className="h-4 w-4" aria-hidden="true" />다시 시도
+              </Button>
             </div>
           )}
 
           {!loading && !error && filtered.length === 0 && (
             <div className="flex flex-col items-center justify-center py-12 gap-2">
-              <Coffee size={24} strokeWidth={1.5} className="text-gray-200 dark:text-theme-muted" />
-              <p className="text-xs text-gray-400 dark:text-theme-muted">
+              <Coffee size={24} strokeWidth={1.5} className="text-theme-muted" />
+              <p className="text-xs text-theme-muted">
                 {search ? "검색 결과가 없어요" : "아직 대화가 없어요"}
               </p>
             </div>
           )}
 
           {!loading && !error && (
-            <div className="divide-y divide-gray-50 dark:divide-theme-border">
+            <div className="divide-y divide-theme-border">
               {filtered.map((room) => (
                 <RoomItem
                   key={room.chatRoomId}
@@ -267,6 +280,6 @@ export default function CoffeeChatPage() {
       <div className={`${selectedRoom ? "flex" : "hidden md:flex"} min-h-0 min-w-0 flex-1 flex-col`}>
         <ChatRoom room={selectedRoom} onMessage={handleNewMessage} onBack={() => setSelectedRoom(null)} />
       </div>
-    </div>
+    </main>
   );
 }

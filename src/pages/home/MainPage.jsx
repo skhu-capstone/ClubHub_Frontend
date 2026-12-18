@@ -5,8 +5,12 @@ import { useQuery } from "@tanstack/react-query";
 import { getMain } from "../../services/mainService";
 import { useAuth } from "../../context/AuthContext";
 import { createElement, useMemo } from "react";
+import { Link } from "react-router-dom";
 import { getProfileImageUrl } from "../../utils/imageUtils";
-import { Coffee, Handshake, Newspaper } from "lucide-react";
+import { ArrowRight, Coffee, Handshake, Newspaper, RotateCw } from "lucide-react";
+import PageContainer from "../../components/common/PageContainer";
+import Button from "../../components/common/Button";
+import InlineNotice from "../../components/common/InlineNotice";
 
 const getRandomSortValue = () => {
   if (typeof crypto !== "undefined" && crypto.randomUUID) {
@@ -52,7 +56,7 @@ export default function MainPage() {
   const { user } = useAuth();
   const currentUserId = user?.userId ?? user?.id;
 
-  const { data, isLoading, isError } = useQuery({
+  const { data, isLoading, isError, isFetching, refetch } = useQuery({
     queryKey: ["main"],
     queryFn: getMain,
   });
@@ -131,143 +135,113 @@ export default function MainPage() {
     collabo.projectRecruitmentId ?? collabo.collabId
   );
 
-  if (isLoading) {
-    return (
-      <main className="min-h-screen bg-slate-50 px-4 py-6 dark:bg-theme-page md:px-8 md:py-8 lg:px-14 lg:pb-7 lg:pt-14">
-        <div className="mx-auto flex w-full max-w-332 flex-col gap-8 md:gap-12">
-          <div className="h-8 w-40 animate-pulse rounded-lg bg-slate-200 dark:bg-theme-raised md:h-10 md:w-56" />
-          <div className="mobile-card-scroller -mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain px-4 pb-2 md:mx-0 md:grid md:snap-none md:grid-cols-2 md:gap-6 md:overflow-visible md:px-0 md:pb-0 lg:grid-cols-3 lg:gap-12">
-            {Array.from({ length: 3 }).map((_, index) => (
-              <div
-                key={index}
-                className="h-44 w-[82vw] min-w-72 max-w-80 shrink-0 snap-start animate-pulse rounded-xl bg-white shadow-[0px_8px_24px_rgba(0,0,0,0.08)] dark:bg-theme-surface dark:shadow-theme-shadow md:h-52 md:w-auto md:min-w-0 md:max-w-none"
-              />
-            ))}
-          </div>
-        </div>
-      </main>
-    );
-  }
-
-  if (isError) {
-    return (
-      <main className="flex min-h-screen items-center justify-center bg-slate-50 dark:bg-theme-page px-6">
-        <div className="rounded-2xl bg-white dark:bg-theme-surface px-8 py-7 text-center shadow-[0px_8px_24px_rgba(0,0,0,0.08)] dark:shadow-theme-shadow">
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-theme-text">
-            메인 정보를 불러오지 못했습니다.
-          </h1>
-          <p className="mt-3 text-base text-gray-500 dark:text-theme-muted">
-            잠시 후 다시 시도해주세요.
-          </p>
-        </div>
-      </main>
-    );
-  }
-
   return (
-    <main className="bg-slate-50 px-4 pb-6 pt-6 dark:bg-theme-page md:px-8 md:pb-10 md:pt-10 lg:px-14 lg:pt-14">
-      <div className="mx-auto flex w-full max-w-332 flex-col gap-10 md:gap-12 lg:gap-14">
-        <section className="flex flex-col gap-4 md:gap-6">
-          <SectionHeading icon={Coffee} tone="sky" title="추천 커피챗" description="새로운 관심사를 나눌 멤버를 만나보세요." />
+    <PageContainer width="browse">
+      <div className="flex min-w-0 flex-col gap-8 lg:gap-10">
+        <header className="flex flex-wrap items-end justify-between gap-4 border-b border-theme-border pb-6">
+          <div>
+            <h1 className="ui-page-title">클럽허브</h1>
+            <p className="mt-2 text-base leading-6 text-theme-secondary">동아리 활동부터 협업까지, 함께할 사람을 만나보세요.</p>
+          </div>
+          <Link to="/club/apply" className="ui-button ui-button-secondary">
+            동아리 둘러보기<ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
+        </header>
 
-          {coffeeChats.length > 0 ? (
-            <div className="mobile-card-scroller -mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain px-4 pb-2 md:mx-0 md:grid md:snap-none md:grid-cols-2 md:gap-6 md:overflow-visible md:px-0 md:pb-0 lg:grid-cols-3 lg:gap-12">
-              {coffeeChats.map((coffeeChat) => (
-                <div key={coffeeChat.coffeeChatProfileId} className="w-[84vw] min-w-72 max-w-88 shrink-0 snap-start md:w-auto md:min-w-0 md:max-w-none">
-                  <CoffeeChatCard
-                    id={coffeeChat.userId}
-                    name={coffeeChat.name}
-                    profileImage={coffeeChat}
-                    interestTopics={coffeeChat.interestTopics}
-                    meetingType={coffeeChat.meetingType}
-                  />
+        {isError && !data ? (
+          <div className="flex flex-col items-start gap-4 py-8" role="alert">
+            <h2 className="text-xl font-bold text-theme-text">메인 정보를 불러오지 못했습니다.</h2>
+            <p className="text-base text-theme-secondary">연결을 확인한 후 다시 시도해주세요.</p>
+            <Button onClick={() => refetch()} pending={isFetching}>
+              <RotateCw className="h-4 w-4" aria-hidden="true" />{isFetching ? "불러오는 중..." : "다시 시도"}
+            </Button>
+            <Link to="/cooperation" className="inline-flex min-h-11 items-center text-sm font-semibold text-theme-link underline underline-offset-4">협업·모집 목록 보기</Link>
+          </div>
+        ) : (
+          <div className="flex min-w-0 flex-col gap-8 lg:gap-10" aria-busy={isFetching}>
+            {isError && <InlineNotice type="error"><p>최신 정보를 불러오지 못했습니다. 이전 정보를 표시합니다.</p><Button variant="secondary" className="mt-3" onClick={() => refetch()} pending={isFetching}>다시 시도</Button></InlineNotice>}
+            {isLoading && <p className="sr-only" role="status">활동과 추천 정보를 불러오는 중입니다.</p>}
+            <section aria-labelledby="home-coffee" className="flex min-w-0 flex-col gap-4 lg:gap-6">
+              <SectionHeading id="home-coffee" icon={Coffee} title="추천 커피챗" description="새로운 관심사를 나눌 멤버를 만나보세요." to="/coffee-chat/user-list" />
+              {isLoading ? <SectionSkeleton count={3} /> : coffeeChats.length > 0 ? (
+                <div className={CARD_LIST}>
+                  {coffeeChats.map((coffeeChat) => (
+                    <CoffeeChatCard key={coffeeChat.coffeeChatProfileId ?? coffeeChat.userId} compact
+                      id={coffeeChat.userId} name={coffeeChat.name} profileImage={coffeeChat}
+                      interestTopics={coffeeChat.interestTopics} meetingType={coffeeChat.meetingType} />
+                  ))}
                 </div>
-              ))}
-            </div>
-          ) : (
-            <p className="rounded-2xl bg-white dark:bg-theme-surface px-6 py-8 text-center text-gray-500 dark:text-theme-muted shadow-[0px_4px_12px_rgba(0,0,0,0.06)] dark:shadow-theme-shadow">
-              추천 커피챗이 없습니다.
-            </p>
-          )}
-        </section>
+              ) : <EmptySection text="추천 커피챗이 없습니다." to="/coffee-chat/user-list" action="커피챗 멤버 찾아보기" />}
+            </section>
 
-        <section className="flex flex-col gap-4 border-t border-slate-200 pt-8 dark:border-theme-border md:gap-5 md:pt-10">
-          <SectionHeading icon={Handshake} tone="emerald" title="협업 및 모집" description="진행 중인 프로젝트와 동아리 협업을 찾아보세요." />
-
-          {visibleCollaborations.length > 0 ? (
-            <div className="mobile-card-scroller -mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain px-4 pb-2 md:mx-0 md:grid md:snap-none md:grid-cols-2 md:gap-5 md:overflow-visible md:px-0 md:pb-0 lg:grid-cols-3 lg:gap-x-12 lg:gap-y-6">
-              {visibleCollaborations.map((collabo) => {
-                // 각 카드가 /cooperation/club/:id 또는 /cooperation/project/:id로 이동하도록 타입/id를 계산
-                const type = getCollaborationType(collabo);
-                const id = getCollaborationId(collabo);
-
-                return (
-                  <div key={`${type}-${id}`} className="w-[84vw] min-w-72 max-w-88 shrink-0 snap-start md:w-auto md:min-w-0 md:max-w-none">
-                    <CollaboCard
-                      id={id}
-                      type={type}
-                      title={collabo.title}
-                      author={collabo.clubName ?? collabo.writerName ?? "프로젝트 모집"}
-                      content={collabo.content}
-                      dDay={collabo.ddayText ?? collabo.dDayText ?? collabo.dDay ?? collabo.dday}
-                    />
-                  </div>
-                );
-              })}
-            </div>
-          ) : (
-            <p className="rounded-2xl bg-white dark:bg-theme-surface px-6 py-8 text-center text-gray-500 dark:text-theme-muted shadow-[0px_4px_12px_rgba(0,0,0,0.06)] dark:shadow-theme-shadow">
-              표시할 협업/모집 글이 없습니다.
-            </p>
-          )}
-        </section>
-
-        <section className="flex flex-col gap-4 border-t border-slate-200 pt-8 dark:border-theme-border md:gap-5 md:pt-10">
-          <SectionHeading icon={Newspaper} tone="indigo" title="동아리 피드" description="동아리에서 전하는 새로운 활동 소식을 확인하세요." />
-
-          {feeds.length > 0 ? (
-            <div className="mobile-card-scroller -mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain px-4 pb-2 md:mx-0 md:grid md:snap-none md:grid-cols-2 md:gap-6 md:overflow-visible md:px-0 md:pb-0 lg:gap-10">
-              {feeds.map((feed) => (
-                <div key={feed.postId} className="w-[84vw] min-w-72 max-w-88 shrink-0 snap-start md:w-auto md:min-w-0 md:max-w-none">
-                  <FeedCard
-                    id={feed.postId}
-                    clubId={getFeedClubId(feed)}
-                    author={feed.writerName}
-                    date={feed.createdAt}
-                    profileImage={getWriterProfileImage(feed)}
-                    image={feed.imageUrls?.[0]}
-                    content={feed.content}
-                  />
+            <section aria-labelledby="home-collaboration" className="flex min-w-0 flex-col gap-4 border-t border-theme-border pt-8 lg:gap-6 lg:pt-10">
+              <SectionHeading id="home-collaboration" icon={Handshake} title="협업 및 모집" description="진행 중인 프로젝트와 동아리 협업을 찾아보세요." to="/cooperation" />
+              {isLoading ? <SectionSkeleton count={3} /> : visibleCollaborations.length > 0 ? (
+                <div className={CARD_LIST}>
+                  {visibleCollaborations.map((collabo) => {
+                    const type = getCollaborationType(collabo);
+                    const id = getCollaborationId(collabo);
+                    return <CollaboCard key={`${type}-${id}`} compact id={id} type={type}
+                      title={collabo.title} author={collabo.clubName ?? collabo.writerName ?? "프로젝트 모집"}
+                      content={collabo.content} deadline={collabo.deadline ?? collabo.endDate ?? collabo.endAt} dDay={collabo.ddayText ?? collabo.dDayText ?? collabo.dDay ?? collabo.dday} />;
+                  })}
                 </div>
-              ))}
-            </div>
-          ) : (
-            <p className="rounded-2xl bg-white dark:bg-theme-surface px-6 py-8 text-center text-gray-500 dark:text-theme-muted shadow-[0px_4px_12px_rgba(0,0,0,0.06)] dark:shadow-theme-shadow">
-              표시할 동아리 피드가 없습니다.
-            </p>
-          )}
-        </section>
+              ) : <EmptySection text="표시할 협업·모집 글이 없습니다." to="/cooperation" action="모집 목록 살펴보기" />}
+            </section>
+
+            <section aria-labelledby="home-feeds" className="flex min-w-0 flex-col gap-4 border-t border-theme-border pt-8 lg:gap-6 lg:pt-10">
+              <SectionHeading id="home-feeds" icon={Newspaper} title="동아리 피드" description="동아리에서 전하는 새로운 활동 소식을 확인하세요." to="/club/post" />
+              {isLoading ? <SectionSkeleton count={4} feeds /> : feeds.length > 0 ? (
+                <div className={FEED_LIST}>
+                  {feeds.map((feed) => <FeedCard key={feed.postId} compact id={feed.postId}
+                    clubId={getFeedClubId(feed)} author={feed.writerName} date={feed.createdAt}
+                    profileImage={getWriterProfileImage(feed)} postType={feed.postType} image={feed.imageUrls?.[0]} content={feed.content} />)}
+                </div>
+              ) : <EmptySection text="표시할 동아리 피드가 없습니다." to="/club/apply" action="동아리 둘러보기" />}
+            </section>
+          </div>
+        )}
       </div>
-    </main>
+    </PageContainer>
   );
 }
 
-const SECTION_TONES = {
-  sky: "bg-sky-50 text-sky-700 dark:bg-theme-accent dark:text-theme-link",
-  emerald: "bg-emerald-50 text-emerald-700 dark:bg-theme-accent dark:text-theme-link",
-  indigo: "bg-indigo-50 text-indigo-700 dark:bg-theme-accent dark:text-theme-link",
-};
+const CARD_LIST = "grid min-w-0 auto-cols-[88%] grid-flow-col snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain pb-2 [&>*]:min-w-0 [&>*]:snap-start md:auto-cols-auto md:grid-flow-row md:grid-cols-2 md:gap-6 md:overflow-visible lg:grid-cols-3";
+const FEED_LIST = CARD_LIST.replace("lg:grid-cols-3", "lg:grid-cols-2");
 
-function SectionHeading({ icon, tone, title, description }) {
+function SectionHeading({ id, icon, title, description, to }) {
   return (
-    <div className="flex items-center gap-3">
-      <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg md:h-11 md:w-11 ${SECTION_TONES[tone]}`}>
-        {createElement(icon, { className: "h-5 w-5", "aria-hidden": true })}
-      </span>
-      <div className="min-w-0">
-        <h2 className="text-xl font-bold leading-7 text-gray-900 dark:text-theme-text md:text-2xl md:leading-8">{title}</h2>
-        <p className="mt-0.5 text-xs leading-5 text-slate-500 dark:text-theme-muted md:text-sm">{description}</p>
+    <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
+      <div className="min-w-0 flex-1">
+        <h2 id={id} className="flex items-center gap-2 text-xl font-bold leading-7 text-theme-text lg:text-2xl lg:leading-8">
+          {createElement(icon, { className: "h-5 w-5 shrink-0 text-theme-link", "aria-hidden": true })}{title}
+        </h2>
+        <p className="mt-2 text-sm leading-5 text-theme-muted">{description}</p>
       </div>
+      <Link to={to} aria-label={`${title} 전체 보기`} className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-md text-sm font-semibold text-theme-link hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-theme-primary">
+        전체 보기<ArrowRight className="h-4 w-4" aria-hidden="true" />
+      </Link>
+    </div>
+  );
+}
+
+function EmptySection({ text, to, action }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 border-y border-dashed border-theme-border py-6">
+      <p className="text-base text-theme-secondary">{text}</p>
+      <Link to={to} className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-theme-link underline underline-offset-4">
+        {action}<ArrowRight className="h-4 w-4" aria-hidden="true" />
+      </Link>
+    </div>
+  );
+}
+
+function SectionSkeleton({ count, feeds = false }) {
+  return (
+    <div className={feeds ? FEED_LIST : CARD_LIST} aria-hidden="true">
+      {Array.from({ length: count }, (_, index) => (
+        <div key={index} className="h-44 rounded-lg border border-theme-border bg-theme-surface motion-safe:animate-pulse" />
+      ))}
     </div>
   );
 }

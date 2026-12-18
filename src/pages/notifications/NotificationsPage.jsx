@@ -1,7 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { AlertCircle, Bell, CalendarDays, CheckCheck, ChevronLeft, ChevronRight, Coffee, Heart, Loader2, MessageCircle, Users } from "lucide-react";
+import { Bell, CalendarDays, CheckCheck, Coffee, Heart, Loader2, MessageCircle, Users } from "lucide-react";
+import PageContainer from "../../components/common/PageContainer";
+import Button from "../../components/common/Button";
+import BrowseState from "../../components/common/BrowseState";
+import InlineNotice from "../../components/common/InlineNotice";
+import ListPagination from "../../components/common/ListPagination";
 import { useAuth } from "../../context/AuthContext";
 import useNotificationSession from "../../hooks/useNotificationSession";
 import { getNotifications, readAllNotifications, readNotification } from "../../services/notificationService";
@@ -30,26 +35,27 @@ function NotificationItem({ notification, pending, onClick }) {
       type="button"
       onClick={onClick}
       disabled={pending}
-      className={`flex w-full min-w-0 items-start gap-3 rounded-xl border border-l-4 p-4 text-left transition-colors disabled:cursor-wait sm:gap-4 sm:p-5 ${notification.isRead ? "border-slate-200 border-l-slate-300 bg-slate-100 hover:bg-slate-200/70 dark:border-theme-border dark:bg-theme-subtle dark:hover:bg-theme-hover" : "border-blue-200 border-l-blue-500 bg-blue-100 hover:bg-blue-200/70 dark:border-theme-focus dark:bg-theme-accent dark:hover:bg-theme-accent-hover"}`}
+      aria-busy={pending}
+      className={`flex w-full min-w-0 items-start gap-3 rounded-lg border p-4 text-left disabled:cursor-wait sm:gap-4 lg:p-6 ${notification.isRead ? "border-theme-border bg-theme-surface hover:bg-theme-hover" : "border-theme-focus bg-theme-accent hover:bg-theme-accent-hover"}`}
     >
-      <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white dark:bg-theme-surface ${notification.isRead ? "text-slate-400 dark:text-theme-muted" : "text-blue-600 dark:text-theme-link"}`}>
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center text-theme-secondary">
         <Icon size={20} aria-hidden="true" />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="mb-1 flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-theme-muted">
+        <span className="mb-1 flex flex-wrap items-center gap-2 text-xs text-theme-secondary">
           <span>{label}</span>
-          <span className={notification.isRead ? "text-slate-500 dark:text-theme-muted" : "font-semibold text-blue-600 dark:text-theme-link"}>{notification.isRead ? "읽음" : "안 읽음"}</span>
+          <span className={notification.isRead ? "text-theme-secondary" : "font-semibold text-theme-link"}>{notification.isRead ? "읽음" : "안 읽음"}</span>
         </span>
-        <span className={`block whitespace-pre-wrap text-sm leading-6 [overflow-wrap:anywhere] ${notification.isRead ? "font-normal text-slate-600 dark:text-theme-secondary" : "font-semibold text-gray-900 dark:text-theme-text"}`}>
+        <span className={`block whitespace-pre-wrap text-base leading-6 [overflow-wrap:anywhere] ${notification.isRead ? "font-normal text-theme-secondary" : "font-semibold text-theme-text"}`}>
           {notification.message}
         </span>
         {!Number.isNaN(date.getTime()) && (
-          <time dateTime={notification.createdAt} className="mt-2 block text-xs text-slate-500 dark:text-theme-muted">
+          <time dateTime={notification.createdAt} className="mt-2 block text-xs text-theme-secondary tabular-nums">
             {date.toLocaleString("ko-KR", { month: "long", day: "numeric", hour: "2-digit", minute: "2-digit" })}
           </time>
         )}
       </span>
-      {pending && <Loader2 size={18} className="shrink-0 animate-spin text-blue-600 dark:text-theme-link" aria-label="읽음 처리 중" />}
+      {pending && <Loader2 size={18} className="shrink-0 motion-safe:animate-spin text-theme-link" aria-label="읽음 처리 중" />}
     </button>
   );
 }
@@ -146,7 +152,7 @@ export default function NotificationsPage() {
   function changePage(nextPage) {
     setPage(nextPage);
     setActionError("");
-    listTopRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    listTopRef.current?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
   }
 
   const pending = readMutation.isPending || readAllMutation.isPending;
@@ -155,54 +161,27 @@ export default function NotificationsPage() {
   const totalPages = query.data?.totalPages ?? 0;
 
   return (
-    <main className="min-h-[70vh] bg-slate-50 px-4 py-6 dark:bg-theme-page sm:px-6 sm:py-8 lg:py-12">
-      <section className="mx-auto max-w-3xl" ref={listTopRef}>
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-4 sm:mb-8">
+    <PageContainer>
+      <section ref={listTopRef} className="scroll-mt-24">
+        <header className="mb-6 flex flex-wrap items-start justify-between gap-4 border-b border-theme-border pb-6">
           <div>
-            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-              <h1 className="text-2xl font-bold text-gray-900 dark:text-theme-text sm:text-3xl">알림</h1>
-              <p className="text-xs text-slate-500 dark:text-theme-muted">읽은 알림은 30일간 보관 뒤 자동 삭제됩니다.</p>
-            </div>
+            <h1 className="ui-page-title">알림</h1>
+            <p className="mt-2 text-sm leading-5 text-theme-muted">읽은 알림은 30일간 보관 뒤 자동 삭제됩니다.</p>
           </div>
-          <button type="button" onClick={handleReadAll} disabled={pending || !query.data || unreadCount === 0}
-            className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-600 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-theme-border-strong dark:bg-theme-surface dark:text-theme-secondary dark:hover:bg-theme-hover">
-            <CheckCheck size={18} aria-hidden="true" />
-            {readAllMutation.isPending ? "처리 중..." : "모두 읽음"}
-          </button>
-        </div>
-        {actionError && <p role="alert" className="mb-4 rounded-xl bg-red-50 p-4 text-sm text-red-600 dark:bg-theme-danger-bg dark:text-theme-danger">{actionError}</p>}
-        <p className="mb-2 text-sm text-slate-500 dark:text-theme-muted" aria-live="polite">
-          {query.data ? `읽지 않은 알림 ${unreadCount}개` : "새로운 소식을 확인해보세요."}
-        </p>
-        {query.isPending ? (
-          <div role="status" className="flex min-h-64 items-center justify-center gap-2 text-slate-500 dark:text-theme-muted"><Loader2 className="animate-spin" size={20} />알림을 불러오는 중입니다...</div>
-        ) : query.isError ? (
-          <div role="alert" className="flex min-h-64 flex-col items-center justify-center gap-3 rounded-xl bg-white p-5 text-center dark:bg-theme-surface">
-            <AlertCircle size={24} className="text-red-500 dark:text-theme-danger" />
-            <p className="text-sm text-slate-600 dark:text-theme-secondary">{query.error.message || "알림을 불러오지 못했습니다."}</p>
-            <button type="button" onClick={() => query.refetch()} className="min-h-11 rounded-lg px-4 text-sm font-semibold text-blue-600 dark:text-theme-link">다시 시도</button>
-          </div>
-        ) : notifications.length === 0 ? (
-          <div className="flex min-h-64 flex-col items-center justify-center gap-3 rounded-xl bg-white p-5 text-center dark:bg-theme-surface">
-            <Bell size={28} className="text-slate-400 dark:text-theme-muted" />
-            <p className="text-sm text-slate-500 dark:text-theme-muted">아직 알림이 없습니다.</p>
-            {page > 0 && <button type="button" onClick={() => changePage(0)} className="min-h-11 px-4 text-sm text-blue-600 dark:text-theme-link">첫 페이지로</button>}
-          </div>
-        ) : (
-          <ul className="flex flex-col gap-3" aria-busy={query.isFetching}>
-            {notifications.map((notification) => <li key={notification.notificationId}>
-              <NotificationItem notification={notification} pending={pending} onClick={() => handleNotification(notification)} />
-            </li>)}
-          </ul>
-        )}
-        {!query.isError && totalPages > 1 && (
-          <nav aria-label="알림 페이지" className="mt-6 flex items-center justify-center gap-4">
-            <button type="button" aria-label="이전 페이지" onClick={() => changePage(page - 1)} disabled={page === 0 || pending || query.isFetching} className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-slate-200 disabled:opacity-30 dark:text-theme-secondary dark:hover:bg-theme-hover"><ChevronLeft size={20} /></button>
-            <span className="text-sm text-slate-600 dark:text-theme-secondary">{page + 1} / {totalPages}</span>
-            <button type="button" aria-label="다음 페이지" onClick={() => changePage(page + 1)} disabled={page >= totalPages - 1 || pending || query.isFetching} className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-slate-200 disabled:opacity-30 dark:text-theme-secondary dark:hover:bg-theme-hover"><ChevronRight size={20} /></button>
-          </nav>
-        )}
+          <Button variant="secondary" onClick={handleReadAll} pending={readAllMutation.isPending} disabled={pending || !query.data || unreadCount === 0}>
+            <CheckCheck className="h-5 w-5" aria-hidden="true" />{readAllMutation.isPending ? "처리 중..." : "모두 읽음"}
+          </Button>
+        </header>
+        {actionError && <InlineNotice type="error" className="mb-6">{actionError}</InlineNotice>}
+        <p className="mb-4 text-sm leading-5 text-theme-muted tabular-nums" aria-live="polite">{query.data ? `읽지 않은 알림 ${unreadCount}개` : "새로운 소식을 확인해보세요."}</p>
+        {query.isPending ? <BrowseState loading count={3} title="알림을 불러오는 중입니다." className="md:grid-cols-1 lg:grid-cols-1" />
+          : query.isError ? <BrowseState error={query.error.message || "알림을 불러오지 못했습니다."} onRetry={() => query.refetch()} pending={query.isFetching} />
+          : notifications.length === 0 ? <BrowseState title="아직 알림이 없습니다." action={page > 0 ? <Button variant="ghost" onClick={() => changePage(0)}>첫 페이지로</Button> : undefined} />
+          : <ul className="flex flex-col gap-4" aria-busy={query.isFetching}>
+            {notifications.map((notification) => <li key={notification.notificationId}><NotificationItem notification={notification} pending={pending} onClick={() => handleNotification(notification)} /></li>)}
+          </ul>}
+        {!query.isError && totalPages > 1 && <ListPagination label="알림 페이지" page={page + 1} totalPages={totalPages} pending={pending || query.isFetching} onChange={(next) => changePage(next - 1)} />}
       </section>
-    </main>
+    </PageContainer>
   );
 }

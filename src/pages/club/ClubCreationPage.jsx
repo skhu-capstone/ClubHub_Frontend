@@ -1,9 +1,16 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { AlertCircle, Loader2, Plus } from "lucide-react";
+import PageContainer from "../../components/common/PageContainer";
+import Button from "../../components/common/Button";
+import EditInputLabel from "../../components/card/EditInputLabel";
+import FormFeedback from "../../components/common/FormFeedback";
 import { createClub, uploadClubImage } from "../../services/clubService";
 import ImageFilePicker from "../../components/common/ImageFilePicker";
 import { trackEvent } from "../../utils/analytics";
+import { useAuth } from "../../context/AuthContext";
+import { readClubCreationDraft, saveClubCreationDraft, clearClubCreationDraft } from "../../utils/clubCreationDraft";
+import AccessibleDialog from "../../components/common/AccessibleDialog";
+import InlineNotice from "../../components/common/InlineNotice";
 
 const INITIAL_FORM = {
   clubName: "",
@@ -16,13 +23,47 @@ const INITIAL_FORM = {
 };
 
 export default function ClubCreationPage() {
-  const navigate = useNavigate();
+  const { user } = useAuth();
+  const account = String(user?.userId ?? user?.id ?? user?.email ?? "");
+  return <ClubCreationForm key={account} account={account} />;
+}
 
-  const [form, setForm] = useState(INITIAL_FORM);
+function ClubCreationForm({ account }) {
+  const navigate = useNavigate();
+  const [draft] = useState(() => readClubCreationDraft(account));
+  const completedRef = useRef(false);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
+
+  const [form, setForm] = useState(draft?.form ?? INITIAL_FORM);
   const [errors, setErrors] = useState({});
   const [apiError, setApiError] = useState("");
-  const [imageFile, setImageFile] = useState(null);
+  const [imageFile, setImageFile] = useState(draft?.file ?? null);
   const [submitting, setSubmitting] = useState(false);
+  const dirty = Object.values(form).some((value) => value !== "") || !!imageFile;
+  useEffect(() => {
+    if (completedRef.current) return;
+    if (dirty) saveClubCreationDraft(account, form, imageFile);
+    else clearClubCreationDraft(account);
+  }, [account, form, imageFile, dirty]);
+  useEffect(() => {
+    if (!dirty && !submitting) return;
+    const warnBeforeUnload = (event) => {
+      if (completedRef.current) return;
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warnBeforeUnload);
+    return () => window.removeEventListener("beforeunload", warnBeforeUnload);
+  }, [dirty, submitting]);
+  const discardDraft = () => {
+    completedRef.current = true;
+    clearClubCreationDraft(account);
+    navigate("/club/apply");
+  };
+  useEffect(() => {
+    const key = Object.keys(errors).find((field) => errors[field]);
+    if (key) document.getElementById(`club-create-${key}`)?.focus();
+  }, [errors]);
 
   const setField = (key, value) => {
     setForm((current) => ({
@@ -69,6 +110,8 @@ export default function ClubCreationPage() {
 
     try {
       const createdClub = await createClub(payload);
+      completedRef.current = true;
+      clearClubCreationDraft(account);
       trackEvent("club_created");
 
       let imageUploadFailed = false;
@@ -135,126 +178,47 @@ export default function ClubCreationPage() {
   ];
 
   return (
-    <main className="min-h-[calc(100vh-64px)] bg-slate-50 dark:bg-theme-subtle px-5 py-10 sm:px-8 sm:py-14">
-      <div className="mx-auto max-w-4xl">
-        <header className="mb-8">
-          <div className="flex items-start gap-4">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-100 dark:bg-theme-accent text-blue-600 dark:text-theme-link">
-              <Plus size={25} strokeWidth={2.2} />
-            </div>
-
-            <div>
-              <h1 className="text-2xl font-bold text-gray-900 dark:text-theme-text sm:text-3xl">
-                동아리 생성
-              </h1>
-
-              <p className="mt-1.5 text-sm text-gray-500 dark:text-theme-muted">
-                새로운 동아리를 생성하기 위한 정보를 입력해주세요.
-              </p>
-            </div>
-          </div>
-        </header>
-
-        <section className="overflow-hidden rounded-2xl border border-gray-100 dark:border-theme-border bg-white dark:bg-theme-surface shadow-sm dark:shadow-theme-shadow">
-          <div className="border-b border-gray-100 dark:border-theme-border px-6 py-5 sm:px-8">
-            <h2 className="text-lg font-bold text-gray-900 dark:text-theme-text">동아리 정보</h2>
-
-            <p className="mt-1 text-xs text-gray-400 dark:text-theme-muted">
-              입력한 정보로 새로운 동아리가 즉시 생성됩니다.
-            </p>
-          </div>
-
-          <form onSubmit={handleSubmit}>
-            <div className="space-y-6 px-6 py-6 sm:px-8 sm:py-8">
-              {apiError && (
-                <div className="flex items-start gap-2 rounded-xl border border-red-100 dark:border-theme-danger-border bg-red-50 dark:bg-theme-danger-bg px-4 py-3 text-sm text-red-600 dark:text-theme-danger">
-                  <AlertCircle size={17} className="mt-0.5 shrink-0" />
-
-                  <span>{apiError}</span>
-                </div>
-              )}
-
-              <div className="grid gap-5 sm:grid-cols-2">
-                {fields.map((field) => (
-                  <label
-                    key={field.key}
-                    className={
-                      field.key === "shortDescription" ? "sm:col-span-2" : ""
-                    }
-                  >
-                    <span className="mb-2 block text-sm font-medium text-gray-700 dark:text-theme-secondary">
-                      {field.label}
-
-                      {field.required && (
-                        <span className="ml-1 text-red-400 dark:text-theme-danger">*</span>
-                      )}
-                    </span>
-
-                    <input
-                      type="text"
-                      value={form[field.key]}
-                      onChange={(event) =>
-                        setField(field.key, event.target.value)
-                      }
-                      placeholder={field.placeholder}
-                      className={`w-full rounded-lg border px-4 py-3 text-sm outline-none transition-colors ${
-                        errors[field.key]
-                          ? "border-red-300 dark:border-theme-danger-border bg-red-50 dark:bg-theme-danger-bg"
-                          : "border-gray-200 dark:border-theme-border focus:border-blue-400 dark:focus:border-theme-focus"
-                      }`}
-                    />
-
-                    {errors[field.key] && (
-                      <span className="mt-1.5 block text-xs text-red-500 dark:text-theme-danger">
-                        {errors[field.key]}
-                      </span>
-                    )}
-                  </label>
-                ))}
-              </div>
-
-              <label className="block">
-                <span className="mb-2 block text-sm font-medium text-gray-700 dark:text-theme-secondary">
-                  상세 소개
-                </span>
-
-                <textarea
-                  value={form.detailDescription}
-                  onChange={(event) =>
-                    setField("detailDescription", event.target.value)
-                  }
-                  placeholder="주요 활동, 운영 방식, 모집 대상 등을 자세히 작성해주세요."
-                  rows={6}
-                  className="w-full resize-none rounded-lg border border-gray-200 dark:border-theme-border px-4 py-3 text-sm leading-6 outline-none transition-colors focus:border-blue-400 dark:focus:border-theme-focus"
-                />
-              </label>
-
-              <div>
-                <p className="mb-2 text-sm font-medium text-gray-700 dark:text-theme-secondary">
-                  대표 이미지
-                </p>
-                <ImageFilePicker
-                  file={imageFile}
-                  onChange={setImageFile}
-                  disabled={submitting}
-                />
-              </div>
-            </div>
-
-            <div className="flex justify-end border-t border-gray-100 dark:border-theme-border px-6 py-5 sm:px-8">
-              <button
-                type="submit"
-                disabled={submitting}
-                className="flex min-w-36 cursor-pointer items-center justify-center gap-2 rounded-lg bg-blue-600 dark:bg-theme-primary px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-blue-700 dark:hover:bg-theme-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {submitting && <Loader2 size={16} className="animate-spin" />}
-
-                {submitting ? "생성 중..." : "동아리 생성하기"}
-              </button>
-            </div>
-          </form>
+    <PageContainer>
+      <header className="mb-8 border-b border-theme-border pb-6">
+        <h1 className="ui-page-title">동아리 생성</h1>
+        <p className="mt-2 text-base leading-6 text-theme-secondary">새로운 동아리를 생성하기 위한 정보를 입력해주세요.</p>
+      </header>
+      {draft && <InlineNotice className="mb-6" type={draft.hadImage && !draft.file ? "warning" : "info"}>
+        {draft.hadImage && !draft.file ? "작성 중인 정보를 복원했습니다. 대표 이미지는 다시 선택해주세요." : "작성 중인 동아리 정보를 복원했습니다."}
+      </InlineNotice>}
+      <form onSubmit={handleSubmit} className="flex flex-col gap-6" aria-busy={submitting}>
+        <div>
+          <h2 className="ui-section-title">동아리 정보</h2>
+          <p className="mt-2 text-sm leading-5 text-theme-muted">입력한 정보로 새로운 동아리가 즉시 생성됩니다.</p>
+        </div>
+        <FormFeedback message={apiError} id="club-create-error" />
+        <fieldset disabled={submitting} className="grid min-w-0 grid-cols-1 gap-6 sm:grid-cols-2">
+          <legend className="sr-only">동아리 정보 입력</legend>
+          {fields.map((field) => <EditInputLabel key={field.key} id={`club-create-${field.key}`} label={`${field.label}${field.required ? " (필수)" : ""}`}
+            className={field.key === "shortDescription" ? "sm:col-span-2" : ""}
+            value={form[field.key]} onChange={(event) => setField(field.key, event.target.value)} placeholder={field.placeholder} error={errors[field.key]} aria-required={field.required || undefined} disabled={submitting} />)}
+          <EditInputLabel id="club-create-description" className="sm:col-span-2" label="상세 소개" textarea rows={6} value={form.detailDescription}
+            onChange={(event) => setField("detailDescription", event.target.value)} placeholder="주요 활동, 운영 방식, 모집 대상 등을 자세히 작성해주세요." disabled={submitting} />
+        </fieldset>
+        <section aria-labelledby="club-create-image-title">
+          <h2 id="club-create-image-title" className="ui-label mb-2">대표 이미지</h2>
+          <ImageFilePicker file={imageFile} onChange={setImageFile} disabled={submitting} />
         </section>
-      </div>
-    </main>
+        <div className="flex flex-col-reverse gap-3 border-t border-theme-border pt-6 sm:flex-row sm:justify-end">
+          <Button variant="secondary" size="form" disabled={submitting} onClick={() => dirty ? setConfirmDiscard(true) : discardDraft()}>취소</Button>
+          <Button type="submit" size="form" pending={submitting} className="w-full sm:w-auto">{submitting ? "생성 중..." : "동아리 생성하기"}</Button>
+        </div>
+      </form>
+      {confirmDiscard && <AccessibleDialog onClose={() => setConfirmDiscard(false)} labelledBy="club-draft-discard-title" describedBy="club-draft-discard-description" className="flex items-center justify-center">
+        <div className="p-4 lg:p-6">
+          <h2 id="club-draft-discard-title" className="ui-section-title">동아리 작성을 취소할까요?</h2>
+          <p id="club-draft-discard-description" className="mt-3 text-base leading-6 text-theme-secondary">입력한 정보와 선택한 사진의 임시 보관 내용을 삭제합니다.</p>
+          <div className="mt-6 flex flex-wrap justify-end gap-3">
+            <Button variant="secondary" data-dialog-initial-focus onClick={() => setConfirmDiscard(false)}>계속 작성</Button>
+            <Button variant="danger" onClick={discardDraft}>작성 취소</Button>
+          </div>
+        </div>
+      </AccessibleDialog>}
+    </PageContainer>
   );
 }

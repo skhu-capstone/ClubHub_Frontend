@@ -1,0 +1,120 @@
+@theme {
+  --radius-control: 8px;
+  --radius-card: 8px;
+  --radius-dialog: 8px;
+  --shadow-menu: 0 4px 12px rgb(0 0 0 / 8%);
+  --shadow-dialog: 0 12px 32px rgb(0 0 0 / 16%);
+}
+
+@layer base {
+  :root {
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-5: 24px;
+    --space-6: 32px;
+    --space-7: 40px;
+    --space-8: 48px;
+    --ui-shadow-menu: 0 4px 12px rgb(0 0 0 / 8%);
+    --ui-shadow-dialog: 0 12px 32px rgb(0 0 0 / 16%);
+    --ui-scrim: rgb(0 0 0 / 48%);
+    --ui-motion-fast: 120ms;
+    --ui-motion-menu: 160ms;
+  }
+  :root.dark {
+    --ui-shadow-menu: 0 4px 12px rgb(0 0 0 / 28%);
+    --ui-shadow-dialog: 0 12px 32px rgb(0 0 0 / 40%);
+    --ui-scrim: rgb(0 0 0 / 64%);
+  }
+  :where(button, a, input, textarea, select, summary):focus-visible {
+    outline: 2px solid var(--theme-focus);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .ui-skip-link { position: fixed; top: 8px; left: 16px; z-index: 50; transform: translateY(-200%); padding: 12px 16px; border: 2px solid var(--theme-focus); border-radius: 8px; background: var(--theme-surface); color: var(--theme-link); font-size: 16px; line-height: 24px; }
+  .ui-skip-link:focus { transform: translateY(0); }
+  .browse-card { min-width: 0; padding: 16px; border: 1px solid var(--theme-border); border-radius: 8px; background: var(--theme-surface); color: var(--theme-text); transition: border-color 120ms ease-out; }
+  a.browse-card:hover, button.browse-card:not(:disabled):hover { border-color: var(--theme-primary); }
+  .browse-card-title { font-size: 16px; line-height: 24px; font-weight: 600; overflow-wrap: anywhere; }
+  .ui-page { background: var(--theme-page); color: var(--theme-text); padding: 24px 16px; }
+  .ui-container { width: 100%; min-width: 0; margin-inline: auto; }
+  .ui-width-browse { max-width: 1280px; }
+  .ui-width-settings { max-width: 1024px; }
+  .ui-width-reading { max-width: 768px; }
+  .ui-width-auth { max-width: 480px; }
+  .ui-page-title { font-size: 24px; font-weight: 700; line-height: 32px; letter-spacing: 0; overflow-wrap: anywhere; }
+  .ui-section-title { font-size: 20px; font-weight: 700; line-height: 28px; letter-spacing: 0; }
+  .ui-label { display: block; font-size: 14px; font-weight: 600; line-height: 20px; color: var(--theme-text); }
+  .ui-help { font-size: 14px; line-height: 20px; color: var(--theme-muted); overflow-wrap: anywhere; }
+  .ui-button {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    min-height: 44px; padding: 10px 16px; border: 1px solid transparent; border-radius: 8px;
+    font-size: 14px; line-height: 20px; font-weight: 600; text-align: center;
+    overflow-wrap: anywhere; cursor: pointer; touch-action: manipulation;
+    transition: color var(--ui-motion-fast) ease-out, background-color var(--ui-motion-fast) ease-out, border-color var(--ui-motion-fast) ease-out;
+  }
+  .ui-button-primary { color: var(--theme-on-action); background: var(--theme-primary); }
+  .ui-button-primary:hover { background: var(--theme-primary-hover); }
+  .ui-button-primary:active { background: var(--theme-primary-pressed); }
+  .ui-button-secondary { color: var(--theme-secondary); border-color: var(--theme-control-border); background: var(--theme-surface); }
+  .ui-button-secondary:hover, .ui-button-secondary:active { background: var(--theme-hover); }
+  .ui-button-ghost { color: var(--theme-link); background: transparent; }
+  .ui-button-ghost:hover, .ui-button-ghost:active { background: var(--theme-accent); }
+  .ui-button-danger { color: var(--theme-on-action); background: var(--theme-danger-action); }
+  .ui-button-danger:hover, .ui-button-danger:active { background: var(--theme-danger-hover); }
+  .ui-button:disabled { color: var(--theme-disabled); background: var(--theme-disabled-bg); border-color: transparent; cursor: not-allowed; }
+  .ui-button-form { min-height: 48px; }
+  .ui-button-icon { width: 44px; height: 44px; min-width: 44px; padding: 0; flex-shrink: 0; }
+  .ui-input {
+    display: block; width: 100%; min-width: 0; min-height: 44px; padding: 10px 12px;
+    border: 1px solid var(--theme-control-border); border-radius: 8px;
+    font-size: 16px; line-height: 24px; background: var(--theme-surface); color: var(--theme-text);
+    transition: border-color var(--ui-motion-fast) ease-out;
+  }
+  .ui-input::placeholder { color: var(--theme-muted); }
+  .ui-input:focus { border-color: var(--theme-focus); }
+  .ui-input[aria-invalid="true"] { border-color: var(--theme-danger); }
+  .ui-input:disabled { cursor: not-allowed; color: var(--theme-disabled); background: var(--theme-disabled-bg); }
+  .ui-input:read-only:not(:disabled) { background: var(--theme-subtle); }
+  .ui-notice { display: flex; align-items: flex-start; gap: 8px; padding: 16px; border: 1px solid transparent; border-radius: 8px; font-size: 14px; line-height: 20px; overflow-wrap: anywhere; }
+  .ui-notice-info { color: var(--theme-info); background: var(--theme-info-bg); }
+  .ui-notice-success { color: var(--theme-success); background: var(--theme-success-bg); }
+  .ui-notice-warning { color: var(--theme-warning); background: var(--theme-warning-bg); border-color: var(--theme-warning-border); }
+  .ui-notice-error { color: var(--theme-danger-foreground); background: var(--theme-danger-bg); border-color: var(--theme-danger-border); }
+  .ui-header-control { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; height: 44px; border: 1px solid currentColor; border-radius: 8px; color: var(--theme-header-text); background: transparent; cursor: pointer; }
+  .ui-header-control:hover { background: rgb(255 255 255 / 20%); }
+  .ui-header-control:focus-visible { outline-color: var(--theme-header-text); }
+  .ui-menu { border: 1px solid var(--theme-border); border-radius: 8px; color: var(--theme-text); background: var(--theme-surface); box-shadow: var(--ui-shadow-menu); }
+  .ui-menu-item { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 10px 16px; font-size: 14px; line-height: 20px; color: var(--theme-secondary); cursor: pointer; }
+  .ui-menu-item:hover { background: var(--theme-hover); }
+  .ui-dialog { background: var(--ui-scrim); color: var(--theme-text); padding: 16px; }
+  .ui-dialog::backdrop { background: transparent; }
+}
+
+/* Existing dialog consumers supply layout utilities; the shared surface owns these values. */
+.ui-dialog > :first-child {
+  width: min(100%, 512px);
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  border-radius: 8px;
+  background: var(--theme-surface);
+  box-shadow: var(--ui-shadow-dialog);
+}
+
+@media (min-width: 640px) {
+  .ui-page { padding-inline: 24px; }
+}
+@media (min-width: 1024px) {
+  .browse-card { padding: 24px; }
+  .browse-card-title { font-size: 18px; line-height: 28px; }
+  .ui-page { padding: 40px 32px; }
+  .ui-page-title { font-size: 32px; line-height: 40px; }
+  .ui-section-title { font-size: 24px; line-height: 32px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ui-button, .ui-input, .browse-card { transition: none; }
+  .animate-spin, .animate-pulse { animation: none; }
+}

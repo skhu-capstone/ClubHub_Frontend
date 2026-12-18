@@ -2,6 +2,9 @@ import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ExternalLink, LoaderCircle, MessageCircle, RefreshCw } from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
+import PageContainer from "../../components/common/PageContainer";
+import Button from "../../components/common/Button";
+import InlineNotice from "../../components/common/InlineNotice";
 import MyPageCard from "../../components/card/MyPageCard";
 import InputLabel from "../../components/card/InputLabel";
 import { getCoffeeChatProfile } from "../../services/coffeeChatProfileService";
@@ -89,7 +92,7 @@ export default function CoffeeChatProfilePage() {
   if (authLoading || (isAuthenticated && isValidUserId && isLoading)) {
     return (
       <StatusView
-        icon={<LoaderCircle aria-hidden="true" className="h-8 w-8 animate-spin text-blue-600 dark:text-theme-link" />}
+        icon={<LoaderCircle aria-hidden="true" className="h-6 w-6 text-theme-link motion-safe:animate-spin" />}
         message="프로필을 불러오는 중입니다..."
       />
     );
@@ -154,109 +157,41 @@ export default function CoffeeChatProfilePage() {
   const contactUrl = getHttpUrl(profile.link);
 
   return (
-    <main className="bg-gray-50 px-4 pt-5 pb-8 dark:bg-theme-page sm:px-6 sm:pt-10 sm:pb-12 lg:pt-14">
-      <section className="mx-auto max-w-4xl">
-        <button
-          type="button"
-          onClick={() => navigate("/coffee-chat/user-list")}
-          className="mb-5 inline-flex min-h-11 items-center gap-2 rounded-xl px-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-blue-600 dark:text-theme-secondary dark:hover:bg-theme-hover dark:focus-visible:outline-theme-focus sm:mb-7"
-        >
-          <ArrowLeft aria-hidden="true" className="h-4 w-4" />
-          사용자 목록
-        </button>
-
-        <div className="mb-6 flex items-start justify-between gap-3 sm:mb-8 sm:items-center sm:gap-5">
-          <h1 className="min-w-0 break-keep text-2xl font-bold leading-9 text-gray-900 [overflow-wrap:anywhere] dark:text-theme-text sm:text-3xl lg:text-4xl">
-            {user.name} 님의 프로필
-          </h1>
-
-          {!isMyProfile && (
-            <button
-              type="button"
-              onClick={handleChatClick}
-              disabled={chatLoading}
-              className="flex min-h-11 w-auto shrink-0 touch-manipulation items-center justify-center gap-1.5 rounded-xl bg-blue-600 px-3 text-sm font-semibold text-white transition-colors hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-theme-primary dark:hover:bg-theme-primary-hover dark:focus-visible:outline-theme-focus sm:min-h-12 sm:gap-2 sm:px-5 sm:text-base"
-            >
-              {chatLoading ? (
-                <LoaderCircle aria-hidden="true" className="h-5 w-5 animate-spin" />
-              ) : (
-                <MessageCircle aria-hidden="true" className="h-5 w-5" />
-              )}
-              {chatLoading ? "채팅방 생성 중..." : "채팅 보내기"}
-            </button>
-          )}
+    <PageContainer>
+      <Button variant="ghost" onClick={() => navigate("/coffee-chat/user-list")} className="mb-6"><ArrowLeft className="h-5 w-5" aria-hidden="true" />사용자 목록</Button>
+      <header className="mb-6 flex items-start justify-between gap-3">
+        <h1 className="ui-page-title min-w-0 flex-1 break-keep">{user.name} 님의 프로필</h1>
+        {!isMyProfile && <Button onClick={handleChatClick} pending={chatLoading} className="shrink-0" aria-label="채팅 보내기"><MessageCircle className="h-5 w-5" aria-hidden="true" /><span className="hidden sm:inline">{chatLoading ? "채팅방 생성 중..." : "채팅 보내기"}</span><span className="sm:hidden">{chatLoading ? "생성 중..." : "채팅"}</span></Button>}
+      </header>
+      {chatError && <InlineNotice type="error" className="mb-6">{chatError}</InlineNotice>}
+      <MyPageCard plain name={user.name} clubName={user.clubs} image={user.image} />
+      <section className="mt-8 lg:mt-10">
+        <h2 className="ui-section-title">Profile Details</h2>
+        <div className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2">
+          <InputLabel label="학번" value={profile.studentId || "미설정"} />
+          <InputLabel label="관심분야" value={profile.interest || "미설정"} />
+          <InputLabel label="선호 진행방식" value={profile.preferredMethod || "미설정"} />
+          {contactUrl ? <div className="flex min-w-0 flex-col gap-2">
+            <span className="ui-label">연락링크</span>
+            <a href={contactUrl} target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-center gap-2 rounded-lg bg-theme-accent px-3 py-3 text-base leading-6 text-theme-link hover:underline">
+              <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{profile.link}</span><ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
+            </a>
+          </div> : <InputLabel label="연락링크" value={profile.link || "미설정"} />}
+          <InputLabel className="sm:col-span-2" label="한 줄 자기소개" value={profile.shortIntro || "미설정"} />
+          <InputLabel className="sm:col-span-2" label="자기소개" value={profile.intro || "미설정"} multiline />
         </div>
-
-        {chatError && (
-          <p role="alert" className="mb-5 rounded-xl bg-red-50 px-4 py-3 text-sm leading-5 text-red-700 dark:bg-red-950/30 dark:text-theme-danger">
-            {chatError}
-          </p>
-        )}
-
-        <MyPageCard compact name={user.name} clubName={user.clubs} image={user.image} />
-
-        <section className="mt-8 sm:mt-10">
-          <h2 className="border-b border-gray-300 pb-3 text-2xl font-bold text-gray-900 dark:border-theme-border-strong dark:text-theme-text sm:text-3xl">
-            Profile Details
-          </h2>
-
-          <div className="mt-6 sm:mt-8">
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-x-4">
-              <InputLabel label="학번" value={profile.studentId || "미설정"} />
-              <InputLabel label="관심분야" value={profile.interest || "미설정"} />
-              <InputLabel label="선호 진행방식" value={profile.preferredMethod || "미설정"} />
-              {contactUrl ? (
-                <div className="flex w-full min-w-0 flex-col gap-1">
-                  <span className="text-xs font-medium leading-4 text-gray-900 dark:text-theme-text">연락링크</span>
-                  <a
-                    href={contactUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex min-h-11 min-w-0 items-center gap-2 rounded-[10px] bg-blue-900/10 px-3.5 py-2.5 text-sm text-blue-700 hover:underline focus-visible:outline-2 focus-visible:outline-blue-600 dark:bg-theme-accent dark:text-theme-link dark:focus-visible:outline-theme-focus sm:text-base"
-                  >
-                    <span className="min-w-0 flex-1 break-all">{profile.link}</span>
-                    <ExternalLink aria-hidden="true" className="h-4 w-4 shrink-0" />
-                  </a>
-                </div>
-              ) : (
-                <InputLabel label="연락링크" value={profile.link || "미설정"} />
-              )}
-            </div>
-
-            <div className="mt-5">
-              <InputLabel label="한 줄 자기소개" value={profile.shortIntro || "미설정"} />
-            </div>
-
-            <div className="mt-5">
-              <InputLabel label="자기소개" value={profile.intro || "미설정"} multiline />
-            </div>
-          </div>
-        </section>
       </section>
-    </main>
+    </PageContainer>
   );
 }
 
 function StatusView({ icon, title, message, actionLabel, onAction }) {
-  return (
-    <main className="flex min-h-[50vh] items-center justify-center bg-gray-50 px-4 py-12 dark:bg-theme-page">
-      <div className="max-w-sm text-center" role={title ? "alert" : "status"} aria-live="polite">
-        {icon && <div className="flex justify-center">{icon}</div>}
-        {title && <h1 className="text-lg font-bold text-gray-900 dark:text-theme-text">{title}</h1>}
-        <p className={`${title || icon ? "mt-3" : ""} break-keep text-sm leading-6 text-gray-600 dark:text-theme-muted`}>
-          {message}
-        </p>
-        {actionLabel && onAction && (
-          <button
-            type="button"
-            onClick={onAction}
-            className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-xl bg-blue-600 px-5 py-2 text-sm font-semibold text-white hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:bg-theme-primary dark:hover:bg-theme-primary-hover dark:focus-visible:outline-theme-focus"
-          >
-            {actionLabel === "다시 시도" && <RefreshCw aria-hidden="true" className="h-4 w-4" />}
-            {actionLabel}
-          </button>
-        )}
-      </div>
-    </main>
-  );
+  return <PageContainer>
+    <div className="flex min-h-60 flex-col items-start gap-4 py-8" role={title ? "alert" : "status"}>
+      {icon}
+      {title && <h1 className="ui-page-title">{title}</h1>}
+      <p className="text-base leading-6 text-theme-secondary">{message}</p>
+      {actionLabel && onAction && <Button onClick={onAction}>{actionLabel === "다시 시도" && <RefreshCw className="h-4 w-4" aria-hidden="true" />}{actionLabel}</Button>}
+    </div>
+  </PageContainer>;
 }

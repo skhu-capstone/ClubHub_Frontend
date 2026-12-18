@@ -1,146 +1,38 @@
-import { useState, useRef, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
-import {
-  Heart,
-  MessageCircle,
-  ChevronLeft,
-  ChevronRight,
-  ArrowUpDown,
-  ChevronDown,
-  ArrowUp,
-  ArrowDown,
-  AlertCircle,
-  Loader2,
-} from "lucide-react";
-import { DEFAULT_FEED_IMAGE, getContentImageUrl } from "../../utils/imageUtils";
+import { useState, useEffect } from "react";
+import { Link } from "react-router-dom";
+import { Heart, MessageCircle, ImageOff } from "lucide-react";
+import { getContentImageUrl } from "../../utils/imageUtils";
 import SafeImage from "../../components/common/SafeImage";
+import PageContainer from "../../components/common/PageContainer";
+import BrowseState from "../../components/common/BrowseState";
+import ListPagination from "../../components/common/ListPagination";
 
 const POSTS_PER_PAGE = 6;
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
-
-// ─── 정렬 드롭다운 ────────────────────────────────────────────────────────────
 const SORT_OPTIONS = [
-  { key: "likes_desc", label: "좋아요 많은순", icon: Heart, dir: "desc" },
-  { key: "likes_asc", label: "좋아요 적은순", icon: Heart, dir: "asc" },
-  {
-    key: "comments_desc",
-    label: "댓글 많은순",
-    icon: MessageCircle,
-    dir: "desc",
-  },
-  {
-    key: "comments_asc",
-    label: "댓글 적은순",
-    icon: MessageCircle,
-    dir: "asc",
-  },
+  { key: "likes_desc", label: "좋아요 많은순" },
+  { key: "likes_asc", label: "좋아요 적은순" },
+  { key: "comments_desc", label: "댓글 많은순" },
+  { key: "comments_asc", label: "댓글 적은순" },
 ];
 
-function useDropdown() {
-  const [open, setOpen] = useState(false);
-  const ref = useRef(null);
-  useEffect(() => {
-    const handler = (e) => {
-      if (ref.current && !ref.current.contains(e.target)) setOpen(false);
-    };
-    document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
-  }, []);
-  return { open, setOpen, ref };
-}
-
-function SortDropdown({ value, onChange }) {
-  const { open, setOpen, ref } = useDropdown();
-  const current = SORT_OPTIONS.find((o) => o.key === value) ?? SORT_OPTIONS[0];
+function PostCard({ post }) {
+  const path = post.clubId ? `/clubs/${post.clubId}/posts/${post.postId}` : `/club/posts/${post.postId}`;
   return (
-    <div className="relative" ref={ref}>
-      <button
-        onClick={() => setOpen((v) => !v)}
-        className="flex items-center gap-1.5 text-sm text-gray-600 dark:text-theme-secondary bg-white dark:bg-theme-surface border border-gray-100 dark:border-theme-border min-h-11 rounded-lg px-3 py-1.5 hover:bg-gray-50 dark:hover:bg-theme-hover transition-colors duration-150 cursor-pointer shadow-sm dark:shadow-theme-shadow"
-      >
-        <ArrowUpDown size={13} strokeWidth={2} />
-        {current.label}
-        <ChevronDown
-          size={13}
-          strokeWidth={2}
-          className={`ml-0.5 transition-transform duration-150 ${open ? "rotate-180" : ""}`}
-        />
-      </button>
-      {open && (
-        <div className="absolute left-0 top-full mt-1.5 w-44 bg-white dark:bg-theme-surface border border-gray-100 dark:border-theme-border rounded-xl shadow-lg dark:shadow-theme-shadow z-50 overflow-hidden">
-          {SORT_OPTIONS.map((opt) => {
-            const Icon = opt.icon;
-            const DirIcon = opt.dir === "desc" ? ArrowDown : ArrowUp;
-            const isActive = opt.key === value;
-            return (
-              <button
-                key={opt.key}
-                onClick={() => {
-                  onChange(opt.key);
-                  setOpen(false);
-                }}
-                className={`w-full flex items-center gap-2 px-3 py-2.5 text-sm text-left transition-colors duration-100 cursor-pointer ${isActive ? "bg-slate-50 dark:bg-theme-subtle text-gray-900 dark:text-theme-text font-medium" : "text-gray-600 dark:text-theme-secondary hover:bg-slate-50 dark:hover:bg-theme-hover"}`}
-              >
-                <Icon size={12} strokeWidth={2} />
-                <DirIcon size={11} strokeWidth={2} className="text-gray-400 dark:text-theme-muted" />
-                {opt.label}
-                {isActive && (
-                  <span className="ml-auto w-1.5 h-1.5 rounded-full bg-blue-500 dark:bg-theme-primary flex-shrink-0" />
-                )}
-              </button>
-            );
-          })}
-        </div>
-      )}
-    </div>
-  );
-}
-
-// ─── 게시물 카드 ──────────────────────────────────────────────────────────────
-function PostCard({ post, onClick }) {
-  const [hovered, setHovered] = useState(false);
-  const likeCount = post.likeCount ?? 0;
-  const commentCount = post.commentCount ?? 0;
-
-  return (
-    <div
-      className="relative rounded-2xl overflow-hidden cursor-pointer aspect-square bg-slate-200 dark:bg-theme-raised"
-      onClick={onClick}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-    >
-        <SafeImage
-          src={post.imageUrls?.[0]}
-          fallbackSrc={DEFAULT_FEED_IMAGE}
-          getSrc={getContentImageUrl}
-          alt={post.clubName || "동아리 게시물 기본 이미지"}
-          className="w-full h-full object-cover transition-transform duration-300"
-          style={{ transform: hovered ? "scale(1.04)" : "scale(1)" }}
-        />
-
-      {post.postType === "NOTICE" && (
-        <span className="absolute top-2 left-2 text-xs font-medium text-amber-700 dark:text-theme-warning bg-amber-50/90 dark:bg-theme-warning-bg/90 border border-amber-200 dark:border-theme-warning-border rounded-full px-2 py-0.5">
-          공지
-        </span>
-      )}
-
-      <div
-        className="absolute inset-0 flex items-end pb-3 sm:pb-0 sm:items-center justify-center gap-4 bg-gradient-to-t from-black/50 to-transparent sm:from-transparent transition-opacity duration-200 [@media(hover:none)]:opacity-100!"
-        style={{
-          background: hovered ? "rgba(0,0,0,0.45)" : "transparent",
-          opacity: hovered ? 1 : 0,
-        }}
-      >
-        <span className="flex items-center gap-1.5 text-white text-sm font-semibold drop-shadow">
-          <Heart size={16} fill="white" strokeWidth={0} />
-          {likeCount}
-        </span>
-        <span className="flex items-center gap-1.5 text-white text-sm font-semibold drop-shadow">
-          <MessageCircle size={16} fill="white" strokeWidth={0} />
-          {commentCount}
-        </span>
+    <Link to={path} className="browse-card flex h-full flex-col gap-4" aria-label={`${post.clubName || "동아리"} 게시글: ${String(post.content || post.title || post.postId).slice(0, 60)}`}>
+      <div className="flex flex-wrap items-center gap-2">
+        <h2 className="browse-card-title min-w-0 flex-1">{post.clubName || "동아리 게시글"}</h2>
+        {post.postType === "NOTICE" && <span className="rounded-full bg-theme-warning-bg px-2 text-xs font-semibold leading-5 text-theme-warning">공지</span>}
       </div>
-    </div>
+      {post.content && <p className="line-clamp-4 text-base leading-6 text-theme-secondary [overflow-wrap:anywhere]">{post.content}</p>}
+      {post.imageUrls?.[0] && <SafeImage src={post.imageUrls[0]} getSrc={getContentImageUrl} loading="lazy" alt={`${post.clubName || "동아리"} 첨부 이미지`}
+        className="aspect-[4/3] w-full rounded object-cover"
+        fallback={<span role="img" aria-label="첨부 이미지를 불러오지 못했습니다" className="flex aspect-[4/3] w-full items-center justify-center rounded bg-theme-subtle text-theme-secondary"><ImageOff className="h-5 w-5" aria-hidden="true" /></span>} />}
+      <div className="mt-auto flex items-center gap-4 border-t border-theme-border pt-3 text-sm leading-5 text-theme-secondary tabular-nums">
+        <span className="inline-flex items-center gap-2"><Heart className="h-4 w-4" aria-hidden="true" /><span className="sr-only">좋아요 </span>{post.likeCount ?? 0}</span>
+        <span className="inline-flex items-center gap-2"><MessageCircle className="h-4 w-4" aria-hidden="true" /><span className="sr-only">댓글 </span>{post.commentCount ?? 0}</span>
+      </div>
+    </Link>
   );
 }
 
@@ -164,19 +56,6 @@ function sortPosts(posts, sortKey) {
   }
 }
 
-function SkeletonGrid() {
-  return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-2">
-      {Array.from({ length: 6 }).map((_, i) => (
-        <div
-          key={i}
-          className="aspect-square rounded-2xl bg-slate-200 dark:bg-theme-raised animate-pulse"
-        />
-      ))}
-    </div>
-  );
-}
-
 export default function ClubPostPage() {
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -184,11 +63,14 @@ export default function ClubPostPage() {
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [sortKey, setSortKey] = useState("likes_desc");
-  const navigate = useNavigate();
+  const [retryCount, setRetryCount] = useState(0);
 
   useEffect(() => {
-    setLoading(true);
-    setError("");
+    const controller = new AbortController();
+    const frame = window.requestAnimationFrame(() => {
+      setLoading(true);
+      setError("");
+    });
 
     const token = localStorage.getItem("accessToken");
     const params = new URLSearchParams({
@@ -197,6 +79,7 @@ export default function ClubPostPage() {
     });
 
     fetch(`${API_BASE_URL}/api/posts?${params}`, {
+      signal: controller.signal,
       headers: {
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
@@ -206,107 +89,55 @@ export default function ClubPostPage() {
         return res.json();
       })
       .then((data) => {
+        if (controller.signal.aborted) return;
         if (data.success) {
+          setError("");
           setPosts(data.data.content ?? []);
           setTotalPages(data.data.totalPages ?? 1);
         } else {
           setError(data.message || "게시글을 불러오지 못했습니다.");
         }
       })
-      .catch(() => setError("네트워크 오류가 발생했습니다. 다시 시도해주세요."))
-      .finally(() => setLoading(false));
-  }, [page]);
+      .catch(() => {
+        if (!controller.signal.aborted) setError("네트워크 오류가 발생했습니다. 다시 시도해주세요.");
+      })
+      .finally(() => {
+        window.cancelAnimationFrame(frame);
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    return () => {
+      window.cancelAnimationFrame(frame);
+      controller.abort();
+    };
+  }, [page, retryCount]);
 
   const filteredPosts = sortPosts(posts, sortKey);
 
   function handleSortChange(key) {
     setSortKey(key);
-    setPage(1);
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-theme-page">
-      <main className="max-w-3xl mx-auto px-4 py-6 sm:px-6 sm:py-8">
-        <div className="mb-5">
-          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-theme-text">동아리 게시판</h1>
-          <p className="text-sm text-gray-500 dark:text-theme-muted mt-1">
-            동아리 활동 내역을 기록하고 추억하세요
-          </p>
+    <PageContainer width="browse">
+      <header className="mb-8 flex flex-wrap items-end justify-between gap-4 border-b border-theme-border pb-6">
+        <div>
+          <h1 className="ui-page-title">동아리 게시판</h1>
+          <p className="mt-2 text-base leading-6 text-theme-secondary">동아리 활동 내역을 기록하고 추억하세요</p>
         </div>
-
-        <div className="flex items-center gap-2 mb-4">
-          <SortDropdown value={sortKey} onChange={handleSortChange} />
+        <div className="flex flex-col gap-2">
+          <label htmlFor="feed-sort" className="ui-label">현재 페이지 내 정렬</label>
+          <select id="feed-sort" aria-describedby="feed-sort-help" className="ui-input w-auto" value={sortKey} onChange={(event) => handleSortChange(event.target.value)}>
+            {SORT_OPTIONS.map((option) => <option key={option.key} value={option.key}>{option.label}</option>)}
+          </select>
+          <p id="feed-sort-help" className="ui-help">현재 페이지의 게시글만 정렬합니다.</p>
         </div>
-
-        {loading && <SkeletonGrid />}
-
-        {!loading && error && (
-          <div className="flex flex-col items-center justify-center py-20 gap-3">
-            <AlertCircle size={24} className="text-red-300 dark:text-theme-danger" strokeWidth={1.5} />
-            <p className="text-sm text-gray-400 dark:text-theme-muted">{error}</p>
-            <button
-              onClick={() => setPage((p) => p)}
-              className="text-xs text-blue-500 dark:text-theme-link hover:text-blue-700 dark:hover:text-theme-link transition-colors cursor-pointer"
-            >
-              다시 시도
-            </button>
-          </div>
-        )}
-
-        {!loading &&
-          !error &&
-          (filteredPosts.length > 0 ? (
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-2">
-              {filteredPosts.map((post) => (
-		                <PostCard
-		                  key={post.postId}
-		                  post={post}
-		                  onClick={() =>
-		                    navigate(
-                          post.clubId
-                            ? `/clubs/${post.clubId}/posts/${post.postId}`
-                            : `/club/posts/${post.postId}`
-                        )
-		                  }
-		                />
-              ))}
-            </div>
-          ) : (
-            <div className="flex flex-col items-center justify-center py-20 text-gray-400 dark:text-theme-muted">
-              <p className="text-sm">게시물이 없습니다</p>
-            </div>
-          ))}
-
-        {!loading && totalPages > 1 && (
-          <div className="flex items-center justify-center gap-4 mt-8">
-            <button
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-              disabled={page === 1}
-              className="w-11 h-11 flex items-center justify-center rounded-full hover:bg-slate-200 dark:hover:bg-theme-hover disabled:opacity-30 disabled:cursor-not-allowed transition-colors duration-150 cursor-pointer"
-            >
-              <ChevronLeft
-                size={18}
-                strokeWidth={2}
-                className="text-gray-600 dark:text-theme-secondary"
-              />
-            </button>
-            <span className="text-sm font-medium text-gray-600 dark:text-theme-secondary w-12 text-center">
-              {page} / {totalPages}
-            </span>
-            <button
-              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              disabled={page === totalPages}
-              className="w-11 h-11 flex items-center justify-center rounded-full hover:bg-slate-200 dark:hover:bg-theme-hover disabled:opacity-30 disabled:cursor-not-allowed transition-colors duration-150 cursor-pointer"
-            >
-              <ChevronRight
-                size={18}
-                strokeWidth={2}
-                className="text-gray-600 dark:text-theme-secondary"
-              />
-            </button>
-          </div>
-        )}
-      </main>
-    </div>
+      </header>
+      {loading ? <BrowseState loading count={6} title="게시글을 불러오는 중입니다." />
+        : error ? <BrowseState error={error} onRetry={() => setRetryCount((count) => count + 1)} />
+        : filteredPosts.length > 0 ? <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-6 lg:grid-cols-3">
+          {filteredPosts.map((post) => <PostCard key={post.postId} post={post} />)}
+        </div> : <BrowseState title="게시물이 없습니다." />}
+      {!loading && !error && totalPages > 1 && <ListPagination label="동아리 게시글 페이지" page={page} totalPages={totalPages} onChange={setPage} />}
+    </PageContainer>
   );
 }

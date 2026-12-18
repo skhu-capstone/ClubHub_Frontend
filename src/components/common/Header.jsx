@@ -52,6 +52,7 @@ export default function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [failedProfileImageUrl, setFailedProfileImageUrl] = useState("");
   const profileRef = useRef(null);
+  const mobileMenuButtonRef = useRef(null);
   const navMenuRef = useRef(null);
   const mobileNavMenuRef = useRef(null);
   const navigate = useNavigate();
@@ -168,33 +169,51 @@ export default function Header() {
     return location.pathname === href;
   };
 
+  const handleHeaderKeyDown = (event) => {
+    if (event.key !== "Escape") return;
+    if (profileOpen) {
+      setProfileOpen(false);
+      profileRef.current?.querySelector("button")?.focus();
+    } else if (openMenuLabel) {
+      const container = mobileMenuOpen ? mobileNavMenuRef.current : navMenuRef.current;
+      const trigger = container?.querySelector('button[aria-expanded="true"]');
+      setOpenMenuLabel(null);
+      trigger?.focus();
+    } else if (mobileMenuOpen) {
+      setMobileMenuOpen(false);
+      mobileMenuButtonRef.current?.focus();
+    } else return;
+    event.preventDefault();
+    event.stopPropagation();
+  };
+
   return (
-    <header className="w-full" style={{ backgroundColor: "var(--theme-header)" }}>
-      <div className="mx-auto grid h-16 max-w-500 grid-cols-[auto_1fr_auto] items-center gap-4 px-4">
+    <header className="relative z-20 w-full" onKeyDown={handleHeaderKeyDown} style={{ backgroundColor: "var(--theme-header)", color: "var(--theme-header-text)" }}>
+      <div className="mx-auto grid min-h-16 max-w-7xl grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 px-4 sm:px-6 lg:min-h-18 lg:gap-4 lg:px-8">
         {isClubPostDetail ? (
           <button
             type="button"
             onClick={handlePostBack}
             aria-label="뒤로가기"
-            className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full text-white transition-colors hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            className="ui-header-control" title="뒤로가기"
           >
             <ArrowLeft size={24} aria-hidden="true" />
           </button>
         ) : (
         <button
           type="button"
-          className="flex cursor-pointer items-center"
+          className="flex min-h-11 cursor-pointer items-center rounded-control"
           onClick={() => handleNavClick("/")}
           aria-label="홈으로 이동"
         >
-          <ThemeLogo alt="logo" className="theme-logo h-12 w-auto" />
+          <ThemeLogo alt="클럽허브" className="theme-logo h-8 w-auto lg:h-10" />
         </button>
         )}
 
         <div className="hidden justify-end pr-2 lg:flex" ref={navMenuRef}>
-          <div className="rounded-2xl bg-white dark:bg-theme-surface px-2 py-1.5">
-            <nav className="flex items-center gap-1">
-              {NAV_ITEMS.map((item) => {
+          <div className="rounded-control bg-theme-surface p-1">
+            <nav aria-label="주 메뉴" className="flex items-center gap-1">
+              {NAV_ITEMS.map((item, index) => {
                 const { label, icon: Icon, href, children } = item;
                 const isActive = isNavItemActive(item);
 
@@ -209,22 +228,24 @@ export default function Header() {
                           )
                         }
                         aria-expanded={openMenuLabel === label}
-                        aria-haspopup="menu"
+                        aria-controls={`header-desktop-menu-${index}`}
                         style={{ color: isActive ? "var(--theme-nav-active)" : "var(--theme-nav-text)" }}
                         className={[
-                          "flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm whitespace-nowrap transition-colors duration-150",
+                          "flex min-h-11 cursor-pointer items-center gap-2 rounded-control px-3 py-2 text-sm whitespace-nowrap transition-colors duration-150",
                           isActive
-                            ? "font-medium"
-                            : "font-normal hover:bg-gray-100 dark:hover:bg-theme-hover",
+                            ? "bg-theme-accent font-semibold"
+                            : "font-normal hover:bg-theme-hover",
                         ].join(" ")}
                       >
                         {createElement(Icon, {
-                          size: 18,
+                          size: 20,
+                          "aria-hidden": true,
                           strokeWidth: 2,
                           className: "shrink-0 opacity-90",
                         })}
                         {label}
                         <ChevronDown
+                          aria-hidden="true"
                           size={14}
                           className={`transition-transform ${
                             openMenuLabel === label ? "rotate-180" : ""
@@ -234,8 +255,8 @@ export default function Header() {
 
                       {openMenuLabel === label && (
                         <div
-                          className="absolute left-0 top-full z-50 mt-2 w-40 overflow-hidden rounded-xl border border-gray-100 dark:border-theme-border bg-white dark:bg-theme-surface py-1 shadow-lg dark:shadow-theme-shadow"
-                          role="menu"
+                          id={`header-desktop-menu-${index}`}
+                          className="ui-menu absolute left-0 top-full z-30 mt-2 w-44 overflow-hidden py-1"
                         >
                           {children.map(
                             ({
@@ -246,12 +267,12 @@ export default function Header() {
                               <button
                                 key={childLabel}
                                 type="button"
-                                role="menuitem"
                                 onClick={() => handleNavClick(childHref)}
-                                className="flex w-full cursor-pointer items-center gap-2.5 px-3.5 py-2.5 text-left text-sm text-gray-700 dark:text-theme-secondary hover:bg-gray-50 dark:hover:bg-theme-hover"
+                                className="ui-menu-item text-left" aria-current={location.pathname === childHref ? "page" : undefined}
                               >
                                 {createElement(ChildIcon ?? Icon, {
                                   size: 16,
+                                  "aria-hidden": true,
                                   strokeWidth: 2,
                                 })}
                                 {childLabel}
@@ -269,16 +290,18 @@ export default function Header() {
                     key={label}
                     type="button"
                     onClick={() => handleNavClick(href)}
+                    aria-current={isActive ? "page" : undefined}
                     style={{ color: isActive ? "var(--theme-nav-active)" : "var(--theme-nav-text)" }}
                     className={[
-                      "flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm whitespace-nowrap transition-colors duration-150",
+                      "flex min-h-11 cursor-pointer items-center gap-2 rounded-control px-3 py-2 text-sm whitespace-nowrap transition-colors duration-150",
                       isActive
-                        ? "font-medium"
-                        : "font-normal hover:bg-gray-100 dark:hover:bg-theme-hover",
+                        ? "bg-theme-accent font-semibold"
+                        : "font-normal hover:bg-theme-hover",
                     ].join(" ")}
                   >
                     <Icon
-                      size={18}
+                      size={20}
+                      aria-hidden="true"
                       strokeWidth={2}
                       className="shrink-0 opacity-90"
                     />
@@ -298,13 +321,15 @@ export default function Header() {
           <button
             type="button"
             onClick={() => setMobileMenuOpen((prev) => !prev)}
-            className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-white/50 bg-white/20 transition-colors duration-150 hover:bg-white/35 lg:hidden"
-            aria-label="메뉴"
+            className="ui-header-control lg:hidden"
+            ref={mobileMenuButtonRef}
+            aria-label="메뉴" title="메뉴"
+            aria-expanded={mobileMenuOpen} aria-controls="header-mobile-nav"
           >
             {mobileMenuOpen ? (
-              <X size={20} strokeWidth={2} color="white" />
+              <X size={20} strokeWidth={2} aria-hidden="true" />
             ) : (
-              <Menu size={20} strokeWidth={2} color="white" />
+              <Menu size={20} strokeWidth={2} aria-hidden="true" />
             )}
           </button>
 
@@ -312,8 +337,9 @@ export default function Header() {
             <button
               type="button"
               onClick={() => setProfileOpen((prev) => !prev)}
-              className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-white/50 bg-white/20 transition-colors duration-150 hover:bg-white/35"
-              aria-label="프로필"
+              className="ui-header-control overflow-hidden"
+              aria-label="프로필" title="프로필"
+              aria-expanded={profileOpen} aria-controls="header-profile-panel"
             >
               {isLoggedIn &&
               profileImageUrl &&
@@ -326,12 +352,12 @@ export default function Header() {
                   onError={() => setFailedProfileImageUrl(profileImageUrl)}
                 />
               ) : (
-                <User size={20} strokeWidth={2} color="white" />
+                <User size={20} strokeWidth={2} aria-hidden="true" />
               )}
             </button>
 
             {profileOpen && (
-              <div className="absolute right-0 z-50 mt-2 w-52 overflow-hidden rounded-2xl border border-gray-100 dark:border-theme-border bg-white dark:bg-theme-surface shadow-lg dark:shadow-theme-shadow">
+              <div id="header-profile-panel" className="ui-menu absolute right-0 z-30 mt-2 w-60 max-w-[calc(100vw-32px)] overflow-hidden">
                 {isLoggedIn ? (
                   <>
                     <div className="border-b border-gray-100 dark:border-theme-border px-4 py-3">
@@ -348,7 +374,7 @@ export default function Header() {
                     <button
                       type="button"
                       onClick={handleAddAccount}
-                      className="flex w-full cursor-pointer items-center gap-2.5 border-b border-gray-100 dark:border-theme-border px-4 py-3 text-sm text-gray-700 dark:text-theme-secondary transition-colors duration-150 hover:bg-gray-50 dark:hover:bg-theme-hover"
+                      className="ui-menu-item border-b border-theme-border"
                     >
                       <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-gray-400 dark:border-theme-border-strong">
                         <Plus
@@ -363,8 +389,7 @@ export default function Header() {
                     <button
                       type="button"
                       onClick={handleLogout}
-                      className="flex w-full cursor-pointer items-center gap-2.5 px-4 py-3 text-sm transition-colors duration-150 hover:bg-gray-50 dark:hover:bg-theme-hover"
-                      style={{ color: "var(--theme-nav-active)" }}
+                      className="ui-menu-item text-theme-danger"
                     >
                       <LogOut size={15} strokeWidth={2} />
                       로그아웃
@@ -374,7 +399,7 @@ export default function Header() {
                   <button
                     type="button"
                     onClick={handleAddAccount}
-                    className="flex w-full cursor-pointer items-center gap-2.5 px-4 py-3 text-sm font-medium text-gray-700 dark:text-theme-secondary transition-colors duration-150 hover:bg-gray-50 dark:hover:bg-theme-hover"
+                    className="ui-menu-item"
                   >
                     <User size={15} strokeWidth={2} />
                     로그인
@@ -388,11 +413,11 @@ export default function Header() {
 
       {mobileMenuOpen && (
         <div
-          ref={mobileNavMenuRef}
-          className="border-t border-white/20 bg-white/10 backdrop-blur-sm lg:hidden"
+          ref={mobileNavMenuRef} id="header-mobile-nav"
+          className="border-t border-theme-border bg-theme-surface text-theme-text lg:hidden"
         >
-          <nav className="flex flex-col px-4 py-2">
-            {NAV_ITEMS.map((item) => {
+          <nav aria-label="모바일 주 메뉴" className="mx-auto flex max-w-7xl flex-col px-4 py-2 sm:px-6">
+            {NAV_ITEMS.map((item, index) => {
               const { label, icon: Icon, href, children } = item;
               const isActive = isNavItemActive(item);
 
@@ -407,16 +432,19 @@ export default function Header() {
                         )
                       }
                       aria-expanded={openMenuLabel === label}
+                      aria-controls={`header-mobile-menu-${index}`}
                       className={[
-                        "flex w-full cursor-pointer items-center gap-3 rounded-xl px-4 py-3 text-left text-sm",
+                        "flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-control px-4 py-3 text-left text-sm",
                         isActive
-                          ? "bg-white/30 font-semibold text-white"
-                          : "text-white/90 hover:bg-white/20",
+                          ? "bg-theme-accent font-semibold text-theme-link"
+                          : "text-theme-secondary hover:bg-theme-hover",
                       ].join(" ")}
                     >
-                      {createElement(Icon, { size: 18, strokeWidth: 2 })}
+                      {createElement(Icon, { size: 20,
+                          "aria-hidden": true, strokeWidth: 2 })}
                       <span className="flex-1">{label}</span>
                       <ChevronDown
+                          aria-hidden="true"
                         size={16}
                         className={`transition-transform ${
                           openMenuLabel === label ? "rotate-180" : ""
@@ -425,7 +453,7 @@ export default function Header() {
                     </button>
 
                     {openMenuLabel === label && (
-                      <div className="ml-7 flex flex-col border-l border-white/30 pl-2">
+                      <div id={`header-mobile-menu-${index}`} className="ml-7 flex flex-col border-l border-theme-border pl-2">
                         {children.map(
                           ({
                             label: childLabel,
@@ -436,10 +464,11 @@ export default function Header() {
                               key={childLabel}
                               type="button"
                               onClick={() => handleNavClick(childHref)}
-                              className="flex cursor-pointer items-center gap-3 rounded-xl px-4 py-2.5 text-left text-sm text-white/90 hover:bg-white/20"
+                              className="ui-menu-item rounded-control text-left" aria-current={location.pathname === childHref ? "page" : undefined}
                             >
                               {createElement(ChildIcon ?? Icon, {
                                 size: 16,
+                                  "aria-hidden": true,
                                 strokeWidth: 2,
                               })}
                               {childLabel}
@@ -457,21 +486,22 @@ export default function Header() {
                   key={label}
                   type="button"
                   onClick={() => handleNavClick(href)}
+                  aria-current={isActive ? "page" : undefined}
                   className={[
-                    "flex cursor-pointer items-center gap-3 rounded-xl px-4 py-3 text-left text-sm transition-colors duration-150",
+                    "flex min-h-11 cursor-pointer items-center gap-2 rounded-control px-4 py-3 text-left text-sm transition-colors duration-150",
                     isActive
-                      ? "bg-white/30 font-semibold text-white"
-                      : "font-normal text-white/90 hover:bg-white/20",
+                      ? "bg-theme-accent font-semibold text-theme-link"
+                      : "font-normal text-theme-secondary hover:bg-theme-hover",
                   ].join(" ")}
                 >
-                  <Icon size={18} strokeWidth={2} className="shrink-0" />
+                  <Icon size={20} strokeWidth={2} className="shrink-0" aria-hidden="true" />
                   {label}
                 </button>
               );
             })}
-            <div className="mt-2 flex min-h-12 items-center justify-between border-t border-white/20 px-4 pt-3">
-              <span className="text-sm font-medium text-white/90">화면 테마</span>
-              <ThemeSwitcher />
+            <div className="mt-2 flex min-h-12 items-center justify-between border-t border-theme-border px-4 pt-3">
+              <span className="text-sm font-medium text-theme-secondary">화면 테마</span>
+              <ThemeSwitcher onSurface />
             </div>
           </nav>
         </div>

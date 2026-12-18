@@ -1,3 +1,7 @@
+import Button from "../../components/common/Button";
+import FormFeedback from "../../components/common/FormFeedback";
+import EditInputLabel from "../../components/card/EditInputLabel";
+import { Pencil, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
@@ -73,40 +77,33 @@ export default function RecruitmentActions({ type, id, post, onUpdated }) {
     }
   }
 
+  function cancelEditing() {
+    if (requestInFlight.current) return;
+    const dirty = fields.some(({ key }) => (form[key] ?? "") !== (post[key] ?? ""));
+    if (dirty && !window.confirm("수정 중인 내용을 취소하시겠습니까? 변경 내용은 저장되지 않습니다.")) return;
+    setEditing(false);
+    setError("");
+  }
+
   return (
-    <section className="border-t border-gray-100 dark:border-theme-border pt-4">
-      {editing && canUpdate ? (
-        <form onSubmit={(event) => { event.preventDefault(); submit("PATCH"); }}>
-          <h2 className="mb-4 text-base font-semibold">{type === "club" ? "협업 모집글 수정" : "프로젝트 팀원 모집글 수정"}</h2>
-          <fieldset disabled={!!pending} className="flex flex-col gap-3">
-            {fields.map(({ key, label, type: inputType, required, maxLength, multiline }) => (
-              <label key={key} className="flex flex-col gap-1.5 text-sm text-gray-700 dark:text-theme-secondary">
-                {label}{required ? " *" : ""}
-                {multiline ? (
-                  <textarea rows={6} required={required} value={form[key]}
-                    onChange={(event) => setForm((old) => ({ ...old, [key]: event.target.value }))}
-                    className="min-w-0 w-full rounded-lg border border-gray-300 dark:border-theme-border-strong p-3 text-base sm:text-sm outline-none focus:border-indigo-500 dark:focus:border-theme-focus" />
-                ) : (
-                  <input type={inputType ?? "text"} required={required} maxLength={maxLength} value={form[key]}
-                    onChange={(event) => setForm((old) => ({ ...old, [key]: event.target.value }))}
-                    className="min-w-0 w-full rounded-lg border border-gray-300 dark:border-theme-border-strong p-3 text-base sm:text-sm outline-none focus:border-indigo-500 dark:focus:border-theme-focus" />
-                )}
-              </label>
-            ))}
-            <p className="text-xs text-gray-500 dark:text-theme-muted">이미지 URL을 비우면 첨부 이미지를 삭제합니다.</p>
-            <div className="grid grid-cols-2 gap-3 sm:flex sm:justify-end">
-              <button type="button" onClick={() => { setEditing(false); setError(""); }} className="min-h-11 rounded-lg border px-4 py-2 text-sm">취소</button>
-              <button type="submit" className="min-h-11 rounded-lg bg-indigo-600 px-4 py-2 text-sm text-white disabled:opacity-50">{pending ? "저장 중..." : "저장"}</button>
-            </div>
-          </fieldset>
-        </form>
-      ) : (
-        <div className="flex justify-end gap-4 text-sm [&>button]:min-h-11 [&>button]:px-2">
-          {canUpdate && <button type="button" disabled={!!pending} onClick={startEditing} className="text-indigo-600 dark:text-theme-link disabled:opacity-50">수정</button>}
-          {canDelete && <button type="button" disabled={!!pending} onClick={() => submit("DELETE")} className="text-red-500 dark:text-theme-danger disabled:opacity-50">{pending ? "삭제 중..." : "삭제"}</button>}
-        </div>
-      )}
-      {error && <p role="alert" className="mt-3 text-sm text-red-500 dark:text-theme-danger">{error}</p>}
+    <section className="border-t border-theme-border pt-6">
+      {editing && canUpdate ? <form onSubmit={(event) => { event.preventDefault(); submit("PATCH"); }} aria-busy={!!pending}>
+        <h2 className="ui-section-title mb-6">{type === "club" ? "협업 모집글 수정" : "프로젝트 팀원 모집글 수정"}</h2>
+        <fieldset disabled={!!pending} className="flex min-w-0 flex-col gap-6">
+          {fields.map(({ key, label, type: inputType, required, maxLength, multiline }) => <EditInputLabel key={key} id={`recruitment-edit-${key}`} label={`${label}${required ? " (필수)" : ""}`}
+            type={inputType ?? "text"} required={required} maxLength={maxLength} textarea={multiline} rows={6} value={form[key]}
+            onChange={(event) => setForm((old) => ({ ...old, [key]: event.target.value }))} disabled={!!pending}
+            helpText={key === "imageUrl" ? "이미지 URL을 비우면 첨부 이미지를 삭제합니다." : undefined} />)}
+          <div className="grid grid-cols-2 gap-3 sm:flex sm:justify-end">
+            <Button variant="secondary" onClick={cancelEditing}>취소</Button>
+            <Button type="submit" pending={!!pending}>{pending ? "저장 중..." : "저장"}</Button>
+          </div>
+        </fieldset>
+      </form> : <div className="flex flex-wrap justify-end gap-3">
+        {canUpdate && <Button variant="secondary" disabled={!!pending} onClick={startEditing}><Pencil className="h-4 w-4" aria-hidden="true" />수정</Button>}
+        {canDelete && <Button variant="danger" pending={pending === "DELETE"} disabled={!!pending} onClick={() => submit("DELETE")}><Trash2 className="h-4 w-4" aria-hidden="true" />{pending ? "삭제 중..." : "삭제"}</Button>}
+      </div>}
+      <FormFeedback message={error} className="mt-4" />
     </section>
   );
 }

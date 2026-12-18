@@ -9,6 +9,10 @@ import {
   uploadPostImage,
 } from "../../services/clubService";
 import { useAuth } from "../../context/AuthContext";
+import PageContainer from "../../components/common/PageContainer";
+import Button from "../../components/common/Button";
+import FormFeedback from "../../components/common/FormFeedback";
+import InlineNotice from "../../components/common/InlineNotice";
 import PostNoticeCheckbox from "../../components/common/PostNoticeCheckbox";
 import { trackEvent } from "../../utils/analytics";
 
@@ -26,7 +30,7 @@ function ImagePreview({ file, index, onRemove, disabled }) {
   }, [previewUrl]);
 
   return (
-    <div className="relative aspect-square overflow-hidden rounded-lg border border-gray-200 bg-gray-100 dark:border-theme-border dark:bg-theme-subtle">
+    <div className="relative aspect-square overflow-hidden rounded border border-theme-border bg-theme-subtle">
       {previewUrl && (
         <img
           src={previewUrl}
@@ -40,12 +44,12 @@ function ImagePreview({ file, index, onRemove, disabled }) {
         disabled={disabled}
         aria-label={`첨부 이미지 ${index + 1} 삭제`}
         title="이미지 삭제"
-        className="absolute right-1.5 top-1.5 flex h-9 w-9 items-center justify-center rounded-full bg-black/65 text-white transition-colors hover:bg-black/80 disabled:cursor-not-allowed disabled:opacity-50 sm:right-2 sm:top-2 sm:h-8 sm:w-8"
+        className="ui-button ui-button-secondary ui-button-icon absolute right-2 top-2"
       >
         <X size={17} aria-hidden="true" />
       </button>
       {index === 0 && (
-        <span className="absolute bottom-2 left-2 rounded-md bg-sky-700 px-2 py-1 text-[11px] font-semibold text-white shadow-sm">
+        <span className="absolute bottom-2 left-2 rounded bg-theme-primary px-2 py-1 text-xs font-semibold leading-5 text-theme-on-action">
           대표 이미지
         </span>
       )}
@@ -256,171 +260,66 @@ export default function ClubPostCreatePage() {
   });
 
   const isSubmitting = createPostMutation.isPending;
+  const requestBack = (destination) => {
+    if (isSubmitting) return;
+    if ((title || content || isNotice || imageFiles.length > 0) && !window.confirm("작성 중인 내용을 취소하시겠습니까? 입력한 내용은 저장되지 않습니다.")) return;
+    navigate(destination);
+  };
 
-  if (
-    authLoading ||
-    (isValidClubId && (isMembersLoading || isClubDetailLoading))
-  ) {
-    return (
-      <main className="min-h-[70vh] bg-[#F7F8FA] px-4 py-6 dark:bg-theme-page sm:px-6 sm:py-8 lg:px-16 lg:py-14">
-        <section className="mx-auto max-w-295 text-sm text-gray-500 dark:text-theme-muted sm:text-base">
-          게시물 작성 권한을 확인하는 중입니다...
-        </section>
-      </main>
-    );
+  if (authLoading || (isValidClubId && (isMembersLoading || isClubDetailLoading))) {
+    return <PageContainer><p role="status" className="py-8 text-base text-theme-secondary">게시물 작성 권한을 확인하는 중입니다...</p></PageContainer>;
   }
 
   return (
-    <main className="min-h-screen bg-[#F7F8FA] px-4 py-6 dark:bg-theme-page sm:px-6 sm:py-8 lg:px-16 lg:py-14">
-      <section className="mx-auto max-w-295">
-        <div className="mb-6 sm:mb-10">
-          <button type="button" onClick={() => navigate(`/club/main/${targetClubId}`)} className="mb-4 flex min-h-11 items-center gap-2 rounded-lg pr-3 text-sm font-semibold text-slate-600 hover:text-sky-700 dark:text-theme-muted dark:hover:text-theme-link" aria-label="동아리 메인으로 돌아가기">
-            <ArrowLeft className="h-5 w-5" aria-hidden="true" />
-            동아리로 돌아가기
-          </button>
-          <h1 className="break-words text-2xl font-bold leading-8 text-[#1F2937] dark:text-theme-text sm:text-3xl sm:leading-10">
-            {clubDetail?.clubName ?? "동아리"}
-          </h1>
-          <p className="mt-3 text-sm text-gray-500 dark:text-theme-muted">
-            동아리 피드에 공유할 게시물을 작성해주세요.
-          </p>
+    <PageContainer>
+      <header className="mb-8 border-b border-theme-border pb-6">
+        <Button variant="ghost" onClick={() => requestBack(`/club/main/${targetClubId}`)} className="mb-4" disabled={isSubmitting}><ArrowLeft className="h-5 w-5" aria-hidden="true" />동아리로 돌아가기</Button>
+        <h1 className="ui-page-title">게시물 작성</h1>
+        <p className="mt-2 text-base leading-6 text-theme-secondary">{clubDetail?.clubName ?? "동아리"} 피드에 공유할 게시물을 작성해주세요.</p>
+      </header>
+      <form onSubmit={handleCreatePost} className="flex flex-col gap-6" aria-busy={isSubmitting}>
+        <PostNoticeCheckbox checked={isNotice} onChange={setIsNotice} disabled={isSubmitting} />
+        <div className="flex flex-col gap-2">
+          <label htmlFor="club-post-title" className="ui-label">제목</label>
+          <input id="club-post-title" value={title} onChange={(event) => { setTitle(event.target.value); setFormError(""); }}
+            disabled={isSubmitting} maxLength={MAX_TITLE_LENGTH} placeholder="게시물 제목을 입력해주세요" className="ui-input"
+            aria-describedby="club-post-title-count" aria-required="true" />
+          <p id="club-post-title-count" className="text-right text-xs leading-5 text-theme-muted tabular-nums">{title.length}/{MAX_TITLE_LENGTH}</p>
         </div>
-
-        <form onSubmit={handleCreatePost} className="rounded-xl bg-white p-4 shadow-[0px_4px_12px_rgba(0,0,0,0.08)] dark:bg-theme-surface dark:shadow-theme-shadow sm:p-6 lg:p-8">
-          <h2 className="mb-6 text-xl font-bold text-gray-900 dark:text-theme-text sm:mb-8 sm:text-2xl">게시물 작성</h2>
-
-          <div className="mb-6 sm:mb-7">
-            <PostNoticeCheckbox checked={isNotice} onChange={setIsNotice} disabled={isSubmitting} />
+        <div className="flex flex-col gap-2">
+          <label htmlFor="club-post-content" className="ui-label">내용</label>
+          <textarea id="club-post-content" value={content} onChange={(event) => { setContent(event.target.value); setFormError(""); }}
+            disabled={isSubmitting} maxLength={MAX_CONTENT_LENGTH} placeholder="동아리원들에게 공유할 내용을 작성해주세요"
+            className="ui-input min-h-64 resize-y" aria-describedby="club-post-content-count" aria-required="true" />
+          <p id="club-post-content-count" className="text-right text-xs leading-5 text-theme-muted tabular-nums">{content.length}/{MAX_CONTENT_LENGTH}</p>
+        </div>
+        <section aria-labelledby="club-post-images-title">
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <h2 id="club-post-images-title" className="ui-label">이미지 첨부</h2>
+            <span className="text-xs font-semibold leading-5 text-theme-secondary tabular-nums">{imageFiles.length}/{MAX_IMAGE_COUNT}장</span>
           </div>
-
-          <div className="mb-6 sm:mb-7">
-            <label htmlFor="club-post-title" className="mb-2 block text-sm font-semibold sm:mb-3">
-              제목
-            </label>
-              <input
-                id="club-post-title"
-                value={title}
-                onChange={(e) => { setTitle(e.target.value); setFormError(""); }}
-                disabled={isSubmitting}
-                maxLength={MAX_TITLE_LENGTH}
-                placeholder="게시물 제목을 입력해주세요"
-                className="h-12 w-full rounded-lg border border-gray-300 px-4 text-base outline-none focus:border-blue-500 disabled:cursor-not-allowed disabled:bg-gray-100 dark:border-theme-border-strong dark:disabled:bg-theme-subtle dark:focus:border-theme-focus"
-              />
-              <p className="mt-2 text-right text-xs text-gray-400 dark:text-theme-muted">
-                {title.length}/{MAX_TITLE_LENGTH}
-              </p>
-            </div>
-
-          <div className="mb-6 sm:mb-7">
-            <label htmlFor="club-post-content" className="mb-2 block text-sm font-semibold sm:mb-3">
-              내용
-            </label>
-              <textarea
-                id="club-post-content"
-                value={content}
-                onChange={(e) => { setContent(e.target.value); setFormError(""); }}
-                disabled={isSubmitting}
-                maxLength={MAX_CONTENT_LENGTH}
-                placeholder="동아리원들에게 공유할 내용을 작성해주세요"
-                className="min-h-48 w-full resize-y rounded-lg border border-gray-300 px-4 py-3 text-base leading-6 outline-none focus:border-blue-500 disabled:cursor-not-allowed disabled:bg-gray-100 dark:border-theme-border-strong dark:disabled:bg-theme-subtle dark:focus:border-theme-focus sm:min-h-64 sm:py-4"
-              />
-              <p className="mt-2 text-right text-xs text-gray-400 dark:text-theme-muted">
-                {content.length}/{MAX_CONTENT_LENGTH}
-              </p>
-            </div>
-
-          <div className="mb-7 sm:mb-10">
-            <div className="mb-3 flex items-center justify-between gap-3">
-            <label htmlFor="club-post-images" className="block text-sm font-semibold">
-              이미지 첨부
-            </label>
-              <span className="text-xs font-semibold text-blue-600 dark:text-theme-link">
-                {imageFiles.length}/{MAX_IMAGE_COUNT}장
-              </span>
-            </div>
-
-            <label className={`flex min-h-32 flex-col items-center justify-center rounded-lg border border-dashed px-4 py-5 text-center transition-colors sm:min-h-40 sm:px-5 sm:py-8 ${
-              isSubmitting || imageFiles.length >= MAX_IMAGE_COUNT
-                ? "cursor-not-allowed border-gray-200 bg-gray-50 opacity-60 dark:border-theme-border dark:bg-theme-subtle"
-                : "cursor-pointer border-gray-300 hover:border-blue-500 hover:bg-blue-50/40 dark:border-theme-border-strong dark:hover:border-theme-focus dark:hover:bg-theme-accent-hover"
-            }`}>
-              <span className="mb-2 flex h-10 w-10 items-center justify-center rounded-full bg-blue-50 text-blue-600 dark:bg-theme-accent dark:text-theme-link sm:h-11 sm:w-11">
-                <ImagePlus className="h-5 w-5" aria-hidden="true" />
-              </span>
-              <span className="text-sm font-semibold text-gray-700 dark:text-theme-secondary">
-                {imageFiles.length >= MAX_IMAGE_COUNT ? "이미지 5장을 모두 선택했습니다" : "첨부 파일 선택"}
-              </span>
-              <span className="mt-1.5 max-w-full text-xs leading-5 text-gray-400 dark:text-theme-muted">
-                PNG, JPG 파일 지원 · 각 20MB 이하 · 최대 {MAX_IMAGE_COUNT}장
-              </span>
-              <input
-                id="club-post-images"
-                type="file"
-                accept="image/png, image/jpeg"
-                multiple
-                disabled={isSubmitting || imageFiles.length >= MAX_IMAGE_COUNT}
-                onChange={handleImageChange}
-                className="hidden"
-              />
-            </label>
-
-            {imageFiles.length > 0 && (
-              <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-                {imageFiles.map((file, index) => (
-                  <ImagePreview
-                    key={`${file.name}-${file.size}-${file.lastModified}`}
-                    file={file}
-                    index={index}
-                    onRemove={() => removeImage(index)}
-                    disabled={isSubmitting}
-                  />
-                ))}
-              </div>
-            )}
-          </div>
-
-          {formError && (
-            <p role="alert" className="mb-5 rounded-lg bg-red-50 px-4 py-3 text-sm font-semibold leading-5 text-red-600 dark:bg-theme-danger-bg dark:text-theme-danger">
-              {formError}
-            </p>
-          )}
-
-          {uploadProgress && (
-            <div className="mb-5 rounded-lg bg-sky-50 px-4 py-3 dark:bg-theme-accent" role="status">
-              <div className="flex items-center justify-between gap-3 text-sm font-semibold text-sky-800 dark:text-theme-link">
-                <span>이미지를 업로드하는 중입니다</span>
-                <span>{uploadProgress.uploaded}/{uploadProgress.total}장</span>
-              </div>
-              <div className="mt-2 h-2 overflow-hidden rounded-full bg-sky-100 dark:bg-theme-border">
-                <div className="h-full rounded-full bg-sky-700 transition-[width] dark:bg-theme-primary" style={{ width: `${(uploadProgress.uploaded / uploadProgress.total) * 100}%` }} />
-              </div>
-            </div>
-          )}
-
-          <div className="grid grid-cols-2 gap-3 sm:flex sm:justify-end">
-            <button
-              type="button"
-              onClick={() => navigate(-1)}
-              disabled={isSubmitting}
-              className="h-12 w-full rounded-lg border border-gray-300 text-sm font-semibold text-gray-600 hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-theme-border-strong dark:text-theme-secondary dark:hover:bg-theme-hover sm:h-11 sm:w-24"
-            >
-              취소
-            </button>
-
-            <button
-              type="submit"
-              disabled={
-                !isAuthenticated ||
-                !canCreatePost ||
-                isSubmitting
-              }
-              className="h-12 w-full rounded-lg bg-[#0B72B9] text-sm font-semibold text-white hover:bg-[#095f9b] disabled:cursor-not-allowed disabled:bg-gray-400 dark:bg-theme-primary dark:hover:bg-theme-primary-hover dark:disabled:bg-theme-disabled-bg sm:h-11 sm:w-24"
-            >
-              {isSubmitting ? "등록 중" : "등록"}
-            </button>
-          </div>
-        </form>
-      </section>
-    </main>
+          <label className={`relative flex min-h-24 items-center gap-3 rounded-lg border border-dashed border-theme-control-border p-4 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-theme-focus ${isSubmitting || imageFiles.length >= MAX_IMAGE_COUNT ? "bg-theme-disabled-bg text-theme-disabled" : "bg-theme-surface text-theme-secondary hover:bg-theme-hover"}`}>
+            <ImagePlus className="h-5 w-5 shrink-0" aria-hidden="true" />
+            <span className="min-w-0">
+              <span className="block text-sm font-semibold leading-5">{imageFiles.length >= MAX_IMAGE_COUNT ? "이미지 5장을 모두 선택했습니다" : "첨부 파일 선택"}</span>
+              <span className="mt-2 block text-sm leading-5">PNG, JPG · 각 20MB 이하 · 최대 {MAX_IMAGE_COUNT}장</span>
+            </span>
+            <input id="club-post-images" type="file" aria-label="첨부 이미지 선택" accept="image/png, image/jpeg" multiple
+              disabled={isSubmitting || imageFiles.length >= MAX_IMAGE_COUNT} onChange={handleImageChange} className="absolute inset-0 h-full w-full cursor-pointer opacity-0 disabled:cursor-not-allowed" />
+          </label>
+          {imageFiles.length > 0 && <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3">
+            {imageFiles.map((file, index) => <ImagePreview key={`${file.name}-${file.size}-${file.lastModified}`} file={file} index={index} onRemove={() => removeImage(index)} disabled={isSubmitting} />)}
+          </div>}
+        </section>
+        <FormFeedback message={formError} id="club-post-error" />
+        {uploadProgress && <InlineNotice><div className="flex flex-wrap items-center justify-between gap-3"><span>이미지를 업로드하는 중입니다</span><span className="tabular-nums">{uploadProgress.uploaded}/{uploadProgress.total}장</span></div>
+          <progress className="mt-3 block h-2 w-full accent-theme-primary" value={uploadProgress.uploaded} max={uploadProgress.total} aria-label="이미지 업로드 진행" />
+        </InlineNotice>}
+        <div className="grid grid-cols-2 gap-3 border-t border-theme-border pt-6 sm:flex sm:justify-end">
+          <Button size="form" variant="secondary" disabled={isSubmitting} onClick={() => requestBack(-1)}>취소</Button>
+          <Button size="form" type="submit" pending={isSubmitting} disabled={!isAuthenticated || !canCreatePost}>{isSubmitting ? "등록 중..." : "등록"}</Button>
+        </div>
+      </form>
+    </PageContainer>
   );
 }

@@ -30,6 +30,7 @@ const normalizeClub = (club, index) => {
 };
 
 function MyPageCard({
+  plain = false,
   compact = false,
   name = "이름", // name 받아옴
   email, // email 받아옴
@@ -40,6 +41,22 @@ function MyPageCard({
   const clubItems = (Array.isArray(clubName) ? clubName : clubName ? [clubName] : [])
     .map(normalizeClub)
     .filter(Boolean);
+
+  if (plain || compact) return (
+    <div className="flex min-w-0 items-start gap-4 border-y border-theme-border py-6">
+      <SafeImage src={image} getSrc={getProfileImageUrl} alt={`${name} 프로필 이미지`} referrerPolicy="no-referrer"
+        className="h-20 w-20 shrink-0 rounded-full object-cover"
+        fallback={<span className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-theme-accent text-xl font-semibold text-theme-link">{String(name).slice(0, 1)}</span>} />
+      <div className="min-w-0 flex-1">
+        <h2 className="text-lg font-semibold leading-7 text-theme-text [overflow-wrap:anywhere]">{name}</h2>
+        {email && <p className="mt-2 text-base leading-6 text-theme-secondary [overflow-wrap:anywhere]">{email}</p>}
+        {schoolEmail && <p className="mt-2 text-base leading-6 text-theme-secondary [overflow-wrap:anywhere]">{schoolEmail}</p>}
+        {clubItems.length > 0 ? <ul className="mt-3 flex flex-col gap-2">
+          {clubItems.map((club) => <li key={club.id} className="flex min-w-0 flex-wrap items-center gap-2 text-sm leading-5 text-theme-secondary"><span className="[overflow-wrap:anywhere]">{club.name}</span><span className="rounded-full bg-theme-accent px-2 text-xs font-semibold leading-5 text-theme-link">{club.role}</span></li>)}
+        </ul> : <p className="mt-3 text-sm text-theme-muted">소속 동아리 없음</p>}
+      </div>
+    </div>
+  );
 
   return (
     <div className={`relative flex items-center justify-start overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0px_4px_14px_rgba(15,23,42,0.07)] dark:border-theme-border dark:bg-theme-surface dark:shadow-theme-shadow ${compact ? "w-full gap-4 px-4 py-5 sm:gap-6 sm:px-6 sm:py-7 md:gap-8 md:px-9 md:py-8" : "w-full max-w-225 gap-6 px-6 py-8 md:gap-10 md:px-12 md:py-10"}`}>

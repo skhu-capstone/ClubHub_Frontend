@@ -8,6 +8,9 @@ import {
 } from "../services/authService";
 import { useAuth } from "../context/AuthContext";
 import { trackEvent } from "../utils/analytics";
+import Button from "../components/common/Button";
+import InlineNotice from "../components/common/InlineNotice";
+import PageContainer from "../components/common/PageContainer";
 
 const CODE_LENGTH = 5;
 const RESEND_COOLDOWN_SECONDS = 60;
@@ -272,171 +275,95 @@ export default function EmailVerifyPage() {
 
   if (authLoading) {
     return (
-      <main className="flex min-h-[50vh] items-center justify-center bg-slate-50 px-4 py-12 dark:bg-theme-page">
-        <div className="text-center" role="status" aria-live="polite">
-          <span className="mx-auto block h-8 w-8 animate-spin rounded-full border-3 border-blue-600/25 border-t-blue-600 dark:border-theme-primary/25 dark:border-t-theme-primary" />
-          <p className="mt-4 text-sm font-medium text-slate-600 dark:text-theme-muted">
-            인증 정보를 확인하는 중입니다...
-          </p>
+      <PageContainer width="auth">
+        <div className="flex min-h-[40dvh] items-center justify-center" role="status">
+          <p className="text-base text-theme-secondary">인증 정보를 확인하는 중입니다...</p>
         </div>
-      </main>
+      </PageContainer>
     );
   }
 
   return (
-    <main className="flex w-full justify-center bg-slate-50 px-4 pt-6 pb-8 dark:bg-theme-page sm:px-6 sm:pt-10 sm:pb-12">
-      <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white px-5 py-7 shadow-sm dark:border-theme-border dark:bg-theme-subtle sm:rounded-3xl sm:px-8 sm:py-10">
-        <header className="text-center">
-          <p className="text-sm font-semibold text-blue-600 dark:text-theme-link">SKHU EMAIL</p>
-          <h1 className="mt-2 break-keep text-2xl font-bold leading-8 text-gray-900 dark:text-theme-text sm:text-3xl sm:leading-10">
-            학교 이메일 인증
-          </h1>
-          <p className="mx-auto mt-2 max-w-sm break-keep text-sm leading-6 text-slate-600 dark:text-theme-muted sm:text-base">
-            학생 인증을 위해 성공회대학교 이메일을 입력해주세요.
+    <PageContainer width="auth">
+      <header>
+        <h1 className="ui-page-title">학교 이메일 인증</h1>
+        <p className="mt-3 break-keep text-base leading-6 text-theme-secondary">학생 인증을 위해 성공회대학교 이메일을 입력해주세요.</p>
+      </header>
+
+      <form className="mt-8 flex flex-col gap-2" onSubmit={handleSendCode} noValidate>
+        <label htmlFor="school-email" className="ui-label">학교 이메일</label>
+        <input id="school-email" type="email" inputMode="email" autoComplete="email" value={schoolEmail}
+          onChange={(event) => { setSchoolEmail(event.target.value); setNotice(null); }}
+          placeholder="student@office.skhu.ac.kr"
+          disabled={isCodeSent || sendCodeMutation.isPending}
+          aria-describedby="school-email-help" aria-invalid={schoolEmail.length > 0 && !isValidSchoolEmail}
+          className="ui-input min-h-12" />
+        <p id="school-email-help" className="ui-help"><span className="font-medium">@office.skhu.ac.kr</span>로 끝나는 학교 이메일만 사용할 수 있습니다.</p>
+        <div className="mt-2 flex flex-wrap gap-2">
+          <Button type="submit" size="form" className="min-w-0 flex-1"
+            pending={sendCodeMutation.isPending}
+            disabled={!isValidSchoolEmail || isCodeSent || cooldown > 0 || sendLimitReached || restoredKey !== storageKey}>
+            {sendCodeMutation.isPending ? "전송 중..." : isCodeSent ? "전송 완료" : cooldown > 0 ? `발송 가능까지 ${cooldown}초` : "인증번호 발송"}
+          </Button>
+          {isCodeSent && <Button size="form" variant="secondary" onClick={handleChangeEmail}
+            disabled={verifyCodeMutation.isPending || resendCodeMutation.isPending}>이메일 변경</Button>}
+        </div>
+      </form>
+
+      <form onSubmit={handleSubmit} className="mt-8 border-t border-theme-border pt-8">
+        <h2 className="ui-section-title">인증번호</h2>
+        <p id="code-help" className="mt-2 text-sm leading-6 text-theme-secondary">이메일로 전송된 {CODE_LENGTH}자리 숫자를 입력해주세요. 유효시간은 10분입니다.</p>
+        {isCodeSent && (codeBlocked ? (
+          <InlineNotice type="warning" className="mt-4">
+            {verification.attempts >= MAX_ATTEMPTS ? "입력 가능 횟수를 모두 사용했습니다. 인증번호를 다시 발송해주세요." : "인증번호가 만료되었습니다. 다시 발송해주세요."}
+          </InlineNotice>
+        ) : (
+          <p className="mt-4 flex flex-wrap justify-between gap-2 text-sm leading-5 tabular-nums text-theme-secondary" aria-live="off">
+            <span>남은 시간 <strong className="text-theme-link">{Math.floor(remainingSeconds / 60)}:{String(remainingSeconds % 60).padStart(2, "0")}</strong></span>
+            <span>남은 확인 횟수 {MAX_ATTEMPTS - verification.attempts}회</span>
           </p>
-        </header>
-
-        <form className="mt-8" onSubmit={handleSendCode} noValidate>
-          <label htmlFor="school-email" className="text-sm font-semibold text-gray-900 dark:text-theme-text">
-            학교 이메일
-          </label>
-          <input
-            id="school-email"
-            type="email"
-            inputMode="email"
-            autoComplete="email"
-            value={schoolEmail}
-            onChange={(event) => {
-              setSchoolEmail(event.target.value);
-              setNotice(null);
-            }}
-            placeholder="student@office.skhu.ac.kr"
-            disabled={isCodeSent || sendCodeMutation.isPending}
-            aria-describedby="school-email-help"
-            aria-invalid={schoolEmail.length > 0 && !isValidSchoolEmail}
-            className="mt-2 h-12 w-full rounded-xl border border-slate-200 bg-blue-900/5 px-4 text-base text-slate-900 outline-none transition focus:border-blue-600 focus:ring-3 focus:ring-blue-600/15 disabled:cursor-not-allowed disabled:opacity-65 dark:border-theme-border dark:bg-theme-accent dark:text-theme-text dark:placeholder:text-theme-muted dark:focus:border-theme-focus dark:focus:ring-theme-focus/20"
-          />
-          <p id="school-email-help" className="mt-2 break-keep text-xs leading-5 text-slate-500 dark:text-theme-muted">
-            `@office.skhu.ac.kr`로 끝나는 학교 이메일만 사용할 수 있습니다.
-          </p>
-
-          <div className="mt-4 flex gap-2">
-            <button
-              type="submit"
-              disabled={!isValidSchoolEmail || isCodeSent || sendCodeMutation.isPending || cooldown > 0 || sendLimitReached || restoredKey !== storageKey}
-              className="h-12 min-w-0 flex-1 touch-manipulation rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white transition-colors enabled:cursor-pointer enabled:hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-theme-primary dark:enabled:hover:bg-theme-primary-hover dark:focus-visible:outline-theme-focus sm:text-base"
-            >
-              {sendCodeMutation.isPending
-                ? "전송 중..."
-                : isCodeSent
-                  ? "전송 완료"
-                  : cooldown > 0 ? `발송 가능까지 ${cooldown}초` : "인증번호 발송"}
-            </button>
-            {isCodeSent && (
-              <button
-                type="button"
-                onClick={handleChangeEmail}
-                disabled={verifyCodeMutation.isPending || resendCodeMutation.isPending}
-                className="h-12 shrink-0 touch-manipulation rounded-xl border border-slate-300 px-4 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-50 dark:border-theme-border-strong dark:text-theme-text dark:hover:bg-theme-hover dark:focus-visible:outline-theme-focus"
-              >
-                이메일 변경
-              </button>
-            )}
+        ))}
+        <fieldset className="mt-4" disabled={!isCodeSent || codeBlocked || verifyCodeMutation.isPending || resendCodeMutation.isPending}>
+          <legend className="sr-only">{CODE_LENGTH}자리 인증번호</legend>
+          <div className="grid w-full grid-cols-5 gap-2" onPaste={handleCodePaste}>
+            {code.map((digit, index) => (
+              <input key={index} ref={(element) => { inputRefs.current[index] = element; }}
+                value={digit} onChange={(event) => handleCodeChange(index, event.target.value)}
+                onKeyDown={(event) => handleCodeKeyDown(index, event)}
+                maxLength={1} inputMode="numeric" pattern="[0-9]*"
+                autoComplete={index === 0 ? "one-time-code" : "off"} aria-describedby="code-help"
+                aria-label={`인증번호 ${index + 1}번째 숫자`}
+                className="ui-input min-h-12 text-center text-xl font-semibold tabular-nums" />
+            ))}
           </div>
-        </form>
+        </fieldset>
+        {notice && <InlineNotice type={notice.type} className="mt-4">{notice.text}</InlineNotice>}
+        <Button type="submit" size="form" className="mt-6 w-full" pending={verifyCodeMutation.isPending}
+          disabled={!isCodeSent || !isCodeComplete || codeBlocked || resendCodeMutation.isPending}>
+          {verifyCodeMutation.isPending ? "인증 중..." : "인증 완료"}
+        </Button>
+      </form>
 
-        <div className="my-8 h-px w-full bg-slate-200 dark:bg-theme-border" />
+      {isCodeSent && <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+        <p className="ui-help">메일을 받지 못하셨나요?</p>
+        <Button variant="ghost" onClick={handleResendCode} pending={resendCodeMutation.isPending}
+          disabled={cooldown > 0 || sendLimitReached || verifyCodeMutation.isPending}>
+          {resendCodeMutation.isPending ? "재전송 중..." : cooldown > 0 ? `인증번호 재전송 (${cooldown}초)` : "인증번호 재전송"}
+        </Button>
+      </div>}
 
-        <form onSubmit={handleSubmit}>
-          <div className="text-center">
-            <h2 className="text-xl font-bold text-gray-900 dark:text-theme-text sm:text-2xl">인증번호</h2>
-            <p className="mt-2 break-keep text-sm leading-6 text-slate-600 dark:text-theme-muted">
-              이메일로 전송된 {CODE_LENGTH}자리 숫자를 입력해주세요. 유효시간은 10분입니다.
-            </p>
-            <p className="mt-2 text-xs leading-5 text-slate-500 dark:text-theme-muted">
-              재발송은 1분 후 가능하며, 인증번호당 최대 5회 확인할 수 있습니다.<br />
-              24시간 내 발송은 최대 10회입니다.
-            </p>
-            {isCodeSent && <p className="mt-3 text-sm font-medium text-slate-600 dark:text-theme-muted" role="status">
-              {verification.attempts >= MAX_ATTEMPTS
-                ? "입력 가능 횟수를 모두 사용했습니다. 인증번호를 다시 발송해주세요."
-                : remainingSeconds === 0
-                  ? "인증번호가 만료되었습니다. 다시 발송해주세요."
-                  : `남은 시간 ${Math.floor(remainingSeconds / 60)}:${String(remainingSeconds % 60).padStart(2, "0")} · 남은 확인 횟수 ${MAX_ATTEMPTS - verification.attempts}회`}
-            </p>}
-            {sendLimitReached && <p className="mt-3 text-sm text-red-600 dark:text-theme-danger" role="alert">
-              24시간 내 발송 한도 10회를 모두 사용했습니다. {new Date(activeSends[0] + DAY_MS).toLocaleString("ko-KR")} 이후 다시 시도해주세요.
-            </p>}
-          </div>
-
-          <fieldset className="mt-6" disabled={!isCodeSent || codeBlocked || verifyCodeMutation.isPending || resendCodeMutation.isPending}>
-            <legend className="sr-only">{CODE_LENGTH}자리 인증번호</legend>
-            <div
-              className="mx-auto grid w-full max-w-sm grid-cols-5 gap-2 sm:gap-3"
-              onPaste={handleCodePaste}
-            >
-              {code.map((digit, index) => (
-                <input
-                  key={index}
-                  ref={(element) => {
-                    inputRefs.current[index] = element;
-                  }}
-                  value={digit}
-                  onChange={(event) => handleCodeChange(index, event.target.value)}
-                  onKeyDown={(event) => handleCodeKeyDown(index, event)}
-                  maxLength={1}
-                  inputMode="numeric"
-                  pattern="[0-9]*"
-                  autoComplete={index === 0 ? "one-time-code" : "off"}
-                  aria-label={`인증번호 ${index + 1}번째 숫자`}
-                  className="aspect-[4/5] min-w-0 w-full rounded-xl border border-transparent bg-blue-900/10 text-center text-xl font-semibold text-slate-900 outline-none transition focus:border-blue-600 focus:ring-3 focus:ring-blue-600/15 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-theme-accent dark:text-theme-text dark:focus:border-theme-focus dark:focus:ring-theme-focus/20 sm:text-2xl"
-                />
-              ))}
-            </div>
-          </fieldset>
-
-          <div className="min-h-14 pt-4" aria-live="polite">
-            {notice && (
-              <p
-                role={notice.type === "error" ? "alert" : "status"}
-                className={`rounded-xl px-4 py-3 text-sm leading-5 ${
-                  notice.type === "error"
-                    ? "bg-red-50 text-red-700 dark:bg-red-950/30 dark:text-theme-danger"
-                    : "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-300"
-                }`}
-              >
-                {notice.text}
-              </p>
-            )}
-          </div>
-
-          <button
-            type="submit"
-            disabled={!isCodeSent || !isCodeComplete || codeBlocked || verifyCodeMutation.isPending || resendCodeMutation.isPending}
-            className="mt-2 h-12 w-full touch-manipulation rounded-xl bg-blue-600 px-4 text-base font-semibold text-white transition-colors enabled:cursor-pointer enabled:hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-theme-primary dark:enabled:hover:bg-theme-primary-hover dark:focus-visible:outline-theme-focus"
-          >
-            {verifyCodeMutation.isPending ? "인증 중..." : "인증 완료"}
-          </button>
-        </form>
-
-        {isCodeSent && (
-          <div className="mt-6 text-center">
-            <p className="text-sm text-slate-600 dark:text-theme-muted">메일을 받지 못하셨나요?</p>
-            <button
-              type="button"
-              onClick={handleResendCode}
-              disabled={cooldown > 0 || sendLimitReached || resendCodeMutation.isPending || verifyCodeMutation.isPending}
-              className="mt-1 min-h-11 touch-manipulation px-2 text-sm font-semibold text-blue-600 underline-offset-4 enabled:cursor-pointer enabled:hover:underline focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:text-slate-400 dark:text-theme-link dark:focus-visible:outline-theme-focus dark:disabled:text-theme-muted"
-            >
-              {resendCodeMutation.isPending
-                ? "재전송 중..."
-                : cooldown > 0
-                  ? `인증번호 재전송 (${cooldown}초)`
-                  : "인증번호 재전송"}
-            </button>
-          </div>
-        )}
-      </div>
-    </main>
+      {sendLimitReached && <InlineNotice type="error" className="mt-4">
+        24시간 내 발송 한도 10회를 모두 사용했습니다. {new Date(activeSends[0] + DAY_MS).toLocaleString("ko-KR")} 이후 다시 시도해주세요.
+      </InlineNotice>}
+      <details className="mt-6 border-t border-theme-border pt-4">
+        <summary className="min-h-11 cursor-pointer rounded-control text-sm font-semibold leading-6 text-theme-secondary">인증번호 이용 안내</summary>
+        <ul className="ui-help list-inside list-disc space-y-2">
+          <li>인증번호 유효시간은 10분입니다.</li>
+          <li>재발송은 1분 후 가능합니다.</li>
+          <li>인증번호당 최대 5회 확인할 수 있습니다.</li>
+          <li>24시간 내 발송은 최대 10회입니다.</li>
+        </ul>
+      </details>
+    </PageContainer>
   );
 }

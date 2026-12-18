@@ -330,7 +330,7 @@ export default function MyPage() {
       <main className="flex min-h-[50vh] items-center justify-center bg-gray-50 px-4 py-12 dark:bg-theme-page">
         <div className="max-w-sm text-center" role="alert">
           <p className="font-semibold text-gray-900 dark:text-theme-text">마이페이지를 불러오지 못했습니다.</p>
-          <button type="button" onClick={() => refetch()} className="mt-4 min-h-11 rounded-xl bg-blue-600 px-5 py-2 text-sm font-semibold text-white hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:bg-theme-primary dark:hover:bg-theme-primary-hover dark:focus-visible:outline-theme-focus">
+          <button type="button" onClick={() => refetch()} className="ui-button ui-button-primary mt-4">
             다시 시도
           </button>
         </div>
@@ -339,11 +339,11 @@ export default function MyPage() {
   }
 
   return (
-    <main className="min-h-screen bg-slate-50 px-4 py-6 dark:bg-theme-page sm:px-6 sm:py-10 lg:py-14">
-      <section className="mx-auto max-w-6xl">
+    <main className="ui-page">
+      <section className="ui-container ui-width-settings">
         <div className="mb-6 sm:mb-8">
           <p className="text-sm font-semibold text-sky-700 dark:text-theme-link">ACCOUNT</p>
-          <h1 className="mt-1 text-3xl font-bold text-gray-900 dark:text-theme-text sm:text-4xl">마이페이지</h1>
+          <h1 className="ui-page-title mt-1">마이페이지</h1>
           <p className="mt-2 text-sm leading-6 text-slate-500 dark:text-theme-muted sm:text-base">계정 정보와 커피챗 프로필을 한곳에서 관리하세요.</p>
         </div>
 
@@ -357,18 +357,18 @@ export default function MyPage() {
         />
 
         {pageNotice && (
-          <p role={pageNotice.type === "error" ? "alert" : "status"} aria-live="polite" className={`mt-5 rounded-xl px-4 py-3 text-sm leading-5 ${pageNotice.type === "error" ? "bg-red-50 text-red-700 dark:bg-red-950/30 dark:text-theme-danger" : "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-300"}`}>
+          <p role={pageNotice.type === "error" ? "alert" : "status"} aria-live="polite" className={`mt-5 rounded-control px-4 py-3 text-sm leading-5 ${pageNotice.type === "error" ? "bg-red-50 text-red-700 dark:bg-red-950/30 dark:text-theme-danger" : "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-300"}`}>
             {pageNotice.text}
           </p>
         )}
 
         <section className="mt-6 grid grid-cols-1 gap-5 lg:mt-8 lg:grid-cols-[minmax(17rem,0.75fr)_minmax(0,1.75fr)] lg:items-start lg:gap-6">
-          <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-theme-border dark:bg-theme-surface sm:p-6 lg:sticky lg:top-6">
+          <section className="min-w-0 border-t border-theme-border pt-6 ">
             <div className="mb-5 flex items-center gap-3">
               <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-sky-50 text-sky-700 dark:bg-theme-accent dark:text-theme-link"><UserRound className="h-5 w-5" aria-hidden="true" /></span>
               <div>
-                <h2 className="font-bold text-gray-900 dark:text-theme-text">계정 설정</h2>
-                <p className="mt-0.5 text-xs text-slate-500 dark:text-theme-muted">프로필 이미지와 기본 정보</p>
+                <h2 className="ui-section-title">계정 설정</h2>
+                <p className="mt-0.5 text-sm leading-5 text-theme-muted">프로필 이미지와 기본 정보</p>
               </div>
             </div>
 
@@ -381,21 +381,22 @@ export default function MyPage() {
                   referrerPolicy="no-referrer"
                 />
 
-                <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-sky-200 px-4 py-2 text-center text-sm font-semibold text-sky-700 hover:bg-sky-50 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-sky-600 dark:border-theme-focus dark:text-theme-link dark:hover:bg-theme-accent-hover dark:focus-within:outline-theme-focus">
+                <label className="ui-button ui-button-secondary relative focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-theme-focus">
                   <Camera className="h-4 w-4" aria-hidden="true" /> 이미지 변경
                   <input
                     type="file"
                     accept="image/png, image/jpeg"
                     onChange={handleImageChange}
                     disabled={uploadImageMutation.isPending}
-                    className="hidden"
+                    aria-label="커피챗 프로필 이미지 변경"
+                    className="absolute inset-0 h-full w-full cursor-pointer opacity-0 disabled:cursor-not-allowed"
                   />
                 </label>
               </div>
 
               <div className="flex min-w-0 flex-1 flex-col gap-4">
                 <form onSubmit={handleNicknameSave} className="flex flex-col gap-2">
-                  <label htmlFor="nickname" className="text-xs font-medium text-gray-900 dark:text-theme-text">
+                  <label htmlFor="nickname" className="ui-label">
                     닉네임
                   </label>
                   <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
@@ -413,7 +414,7 @@ export default function MyPage() {
                           aria-invalid={!!nicknameError}
                           aria-describedby={nicknameError ? "nickname-error" : undefined}
                           autoFocus
-                          className="min-h-11 min-w-0 flex-1 rounded-lg bg-blue-900/10 px-3.5 py-2.5 text-base outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50 dark:bg-theme-accent dark:focus:ring-theme-focus"
+                          className="ui-input flex-1"
                         />
                         <button
                           type="button"
@@ -423,14 +424,14 @@ export default function MyPage() {
                             setNicknameError("");
                           }}
                           disabled={updateNicknameMutation.isPending}
-                          className="min-h-11 rounded-xl px-4 py-2 text-sm font-semibold text-gray-500 disabled:opacity-50 dark:text-theme-muted"
+                          className="ui-button ui-button-secondary"
                         >
                           취소
                         </button>
                         <button
                           type="submit"
                           disabled={updateNicknameMutation.isPending}
-                          className="min-h-11 rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50 dark:bg-theme-primary dark:hover:bg-theme-primary-hover"
+                          className="ui-button ui-button-primary"
                         >
                           {updateNicknameMutation.isPending ? "저장 중..." : "저장"}
                         </button>
@@ -445,7 +446,7 @@ export default function MyPage() {
                             setNicknameError("");
                             setIsEditingNickname(true);
                           }}
-                          className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-sky-200 px-4 py-2 text-sm font-semibold text-sky-700 hover:bg-sky-50 dark:border-theme-focus dark:text-theme-link dark:hover:bg-theme-accent-hover"
+                          className="ui-button ui-button-secondary"
                         >
                           <Pencil className="h-4 w-4" aria-hidden="true" /> 닉네임 수정
                         </button>
@@ -460,7 +461,7 @@ export default function MyPage() {
                 <InputLabel label="학교 이메일" value={user.schoolEmail} />
 
                 {selectedImageFile && (
-                  <div className="flex flex-col gap-3 rounded-xl bg-blue-50 px-4 py-3 dark:bg-theme-accent sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex flex-col gap-3 rounded-control bg-blue-50 px-4 py-3 dark:bg-theme-accent sm:flex-row sm:items-center sm:justify-between">
                     <span className="min-w-0 break-all text-sm font-medium text-blue-900 dark:text-theme-link">
                       {selectedImageFile.name}
                     </span>
@@ -470,7 +471,7 @@ export default function MyPage() {
                         type="button"
                         onClick={handleImageCancel}
                         disabled={uploadImageMutation.isPending}
-                        className="min-h-11 rounded-xl px-4 py-2 text-sm font-semibold text-gray-500 hover:bg-white disabled:cursor-not-allowed disabled:opacity-50 dark:text-theme-muted dark:hover:bg-theme-hover"
+                        className="ui-button ui-button-secondary"
                       >
                         취소
                       </button>
@@ -478,7 +479,7 @@ export default function MyPage() {
                         type="button"
                         onClick={handleImageUpload}
                         disabled={uploadImageMutation.isPending}
-                        className="min-h-11 rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-theme-primary dark:hover:bg-theme-primary-hover"
+                        className="ui-button ui-button-primary"
                       >
                         {uploadImageMutation.isPending ? "업로드 중..." : "저장"}
                       </button>
@@ -491,12 +492,12 @@ export default function MyPage() {
           </section>
 
           <div className="flex min-w-0 flex-col gap-5">
-          <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-theme-border dark:bg-theme-surface sm:p-6">
+          <section className="min-w-0 border-t border-theme-border pt-6">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex min-w-0 items-start gap-3">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700 dark:bg-theme-accent dark:text-theme-link"><Eye className="h-5 w-5" aria-hidden="true" /></span>
               <div className="min-w-0">
-              <h2 className="font-bold text-gray-900 dark:text-theme-text">프로필 공개 설정</h2>
+              <h2 className="ui-section-title">프로필 공개 설정</h2>
               <p className="mt-1 text-sm leading-5 text-gray-500 dark:text-theme-muted">
                 {isVisible
                   ? "다른 사용자가 내 커피챗 프로필을 볼 수 있습니다."
@@ -521,12 +522,12 @@ export default function MyPage() {
                 role="switch"
                 aria-checked={isVisible}
                 aria-label="커피챗 프로필 공개 여부"
-                className={`relative h-8 w-16 rounded-full transition-all duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-60 dark:focus-visible:outline-theme-focus ${
+                className={`relative h-11 w-16 shrink-0 rounded-full transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-60 dark:focus-visible:outline-theme-focus ${
                   isVisible ? "bg-blue-600 dark:bg-theme-primary" : "bg-gray-300 dark:bg-theme-disabled-bg"
                 }`}
               >
                 <span
-                  className={`absolute top-1 h-6 w-6 rounded-full bg-white dark:bg-theme-surface shadow-md dark:shadow-theme-shadow transition-all duration-300 ${
+                  className={`absolute top-2.5 h-6 w-6 rounded-full bg-white dark:bg-theme-surface shadow-md dark:shadow-theme-shadow transition-all duration-300 ${
                     isVisible ? "left-9" : "left-1"
                   }`}
                 />
@@ -535,12 +536,12 @@ export default function MyPage() {
             </div>
           </section>
 
-          <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-theme-border dark:bg-theme-surface sm:p-6">
+          <section className="min-w-0 border-t border-theme-border pt-6">
             <div className="mb-6 flex items-center gap-3">
               <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-violet-50 text-violet-700 dark:bg-theme-accent dark:text-theme-link"><Coffee className="h-5 w-5" aria-hidden="true" /></span>
               <div>
-                <h2 className="font-bold text-gray-900 dark:text-theme-text">커피챗 프로필</h2>
-                <p className="mt-0.5 text-xs text-slate-500 dark:text-theme-muted">다른 사용자에게 보여줄 정보를 관리합니다.</p>
+                <h2 className="ui-section-title">커피챗 프로필</h2>
+                <p className="mt-0.5 text-sm leading-5 text-theme-muted">다른 사용자에게 보여줄 정보를 관리합니다.</p>
               </div>
             </div>
 
@@ -562,7 +563,7 @@ export default function MyPage() {
                   />
 
                   <div className="flex w-full flex-col gap-1">
-                    <label htmlFor="meetingType" className="text-xs font-medium leading-4 text-gray-900 dark:text-theme-text">
+                    <label htmlFor="meetingType" className="ui-label">
                       선호 미팅 방식
                     </label>
                     <div className="relative">
@@ -573,7 +574,7 @@ export default function MyPage() {
                       value={tempProfile.preferredMethod}
                       onChange={(e) => handleChange("preferredMethod", e.target.value)}
                       disabled={updateProfileMutation.isPending}
-                      className="min-h-11 w-full appearance-none rounded-lg border border-slate-200 bg-slate-50 py-2.5 pl-3.5 pr-10 text-base leading-5 text-black outline-none focus:ring-2 focus:ring-blue-500 disabled:cursor-not-allowed disabled:opacity-60 dark:border-theme-border dark:bg-theme-subtle dark:text-theme-text dark:focus:ring-theme-focus"
+                      className="ui-input appearance-none pr-10"
                     >
                       {Object.entries(MEETING_TYPE_LABELS).map(([value, label]) => (
                         <option key={value} value={value}>{label}</option>
@@ -637,7 +638,7 @@ export default function MyPage() {
                     type="button"
                     onClick={handleCancel}
                     disabled={updateProfileMutation.isPending}
-                    className="min-h-12 rounded-xl bg-gray-400 px-5 py-2 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50 dark:bg-theme-disabled-bg sm:min-w-24"
+                    className="ui-button ui-button-secondary sm:min-w-24"
                   >
                     취소
                   </button>
@@ -646,7 +647,7 @@ export default function MyPage() {
                     type="button"
                     onClick={handleSave}
                     disabled={updateProfileMutation.isPending}
-                    className="min-h-12 rounded-xl bg-blue-600 px-5 py-2 font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-theme-primary dark:hover:bg-theme-primary-hover sm:min-w-24"
+                    className="ui-button ui-button-primary sm:min-w-24"
                   >
                     {updateProfileMutation.isPending ? "저장 중..." : "저장"}
                   </button>
@@ -655,7 +656,7 @@ export default function MyPage() {
                 <button
                   type="button"
                   onClick={handleEdit}
-                  className="min-h-12 rounded-xl bg-blue-600 px-5 py-2 font-semibold text-white hover:bg-blue-700 dark:bg-theme-primary dark:hover:bg-theme-primary-hover sm:min-w-24"
+                  className="ui-button ui-button-primary sm:min-w-24"
                 >
                   {hasSavedProfile ? "수정" : "프로필 작성"}
                 </button>

@@ -1,4 +1,8 @@
 import { useEffect, useRef, useState } from "react";
+import Button from "../../components/common/Button";
+import ContentTabs from "../../components/common/ContentTabs";
+import InlineNotice from "../../components/common/InlineNotice";
+import ListPagination from "../../components/common/ListPagination";
 import FeedCard from "../../components/card/FeedCard";
 import ClubPostOrderEditor from "../../components/card/ClubPostOrderEditor";
 import ClubCalendar from "../../components/card/ClubCalendar";
@@ -128,6 +132,7 @@ export default function ClubMainPage() {
     data: members = [],
     isLoading: isMembersLoading,
     isError: isMembersError,
+    refetch: refetchMembers,
   } = useQuery({
     queryKey: ["clubMembers", selectedClubId],
     queryFn: () => getClubMembers(selectedClubId),
@@ -155,6 +160,7 @@ export default function ClubMainPage() {
     data: postsData,
     isLoading: isPostsLoading,
     isError: isPostsError,
+    refetch: refetchPosts,
   } = useQuery({
     queryKey: ["clubPosts", selectedClubId, currentFeedPage],
     queryFn: () =>
@@ -200,12 +206,12 @@ export default function ClubMainPage() {
   if (!isAuthenticated) {
     return (
       <main className="flex min-h-[70vh] items-center justify-center bg-slate-50 px-4 dark:bg-theme-page sm:px-6">
-        <section className="flex w-full max-w-xl flex-col items-center gap-6 rounded-2xl bg-white px-5 py-10 text-center shadow-[0px_4px_12px_0px_rgba(0,0,0,0.08)] dark:bg-theme-surface dark:shadow-theme-shadow sm:gap-8 sm:px-12 sm:py-14">
+        <section className="flex w-full max-w-xl flex-col items-start gap-6 py-10">
           <div>
-            <h1 className="text-2xl font-bold text-gray-900 dark:text-theme-text sm:text-3xl">
+            <h1 className="ui-page-title">
               로그인이 필요합니다.
             </h1>
-            <p className="mt-4 text-base leading-7 text-slate-900/60 dark:text-theme-muted">
+            <p className="mt-4 text-base leading-7 text-theme-muted">
               내 동아리 정보를 확인하려면 먼저 로그인해주세요.
             </p>
           </div>
@@ -213,7 +219,7 @@ export default function ClubMainPage() {
           <button
             type="button"
             onClick={() => navigate("/login")}
-            className="h-12 rounded-xl bg-sky-700 dark:bg-theme-primary px-5 text-sm font-semibold text-white hover:bg-sky-800 dark:hover:bg-theme-primary-hover"
+            className="ui-button ui-button-primary"
           >
             로그인하기
           </button>
@@ -226,12 +232,12 @@ export default function ClubMainPage() {
     if (isAuthError) {
       return (
         <main className="flex min-h-[70vh] items-center justify-center bg-slate-50 px-4 dark:bg-theme-page sm:px-6">
-          <section className="flex w-full max-w-xl flex-col items-center gap-6 rounded-2xl bg-white px-5 py-10 text-center shadow-[0px_4px_12px_0px_rgba(0,0,0,0.08)] dark:bg-theme-surface dark:shadow-theme-shadow sm:gap-8 sm:px-12 sm:py-14">
+          <section className="flex w-full max-w-xl flex-col items-start gap-6 py-10">
             <div>
-              <h1 className="text-2xl font-bold text-gray-900 dark:text-theme-text sm:text-3xl">
+              <h1 className="ui-page-title">
                 로그인이 만료되었습니다.
               </h1>
-              <p className="mt-4 text-base leading-7 text-slate-900/60 dark:text-theme-muted">
+              <p className="mt-4 text-base leading-7 text-theme-muted">
                 다시 로그인한 뒤 내 동아리 정보를 확인해주세요.
               </p>
             </div>
@@ -239,7 +245,7 @@ export default function ClubMainPage() {
             <button
               type="button"
               onClick={() => navigate("/login")}
-              className="h-12 rounded-xl bg-sky-700 dark:bg-theme-primary px-5 text-sm font-semibold text-white hover:bg-sky-800 dark:hover:bg-theme-primary-hover"
+              className="ui-button ui-button-primary"
             >
               로그인하기
             </button>
@@ -251,10 +257,10 @@ export default function ClubMainPage() {
     return (
       <main className="flex min-h-[70vh] items-center justify-center bg-slate-50 px-4 dark:bg-theme-page sm:px-6">
         <section className="flex w-full max-w-xl flex-col items-center gap-6 rounded-2xl bg-white px-5 py-10 text-center shadow-[0px_4px_12px_0px_rgba(0,0,0,0.08)] dark:bg-theme-surface dark:shadow-theme-shadow sm:px-12 sm:py-14">
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-theme-text sm:text-3xl">
+          <h1 className="ui-page-title">
             동아리 정보를 불러오지 못했습니다.
           </h1>
-          <p className="text-base leading-7 text-slate-900/60 dark:text-theme-muted">
+          <p className="text-base leading-7 text-theme-muted">
             잠시 후 다시 시도해주세요.
           </p>
         </section>
@@ -273,14 +279,14 @@ export default function ClubMainPage() {
             <button
               type="button"
               onClick={() => navigate("/")}
-              className="h-12 w-full rounded-xl bg-zinc-400 text-base font-bold text-white dark:bg-theme-disabled-bg sm:h-18 sm:w-62.5 sm:rounded-[20px] sm:text-2xl"
+              className="ui-button ui-button-secondary"
             >
               메인으로 돌아가기
             </button>
             <button
               type="button"
               onClick={() => navigate("/club/create")}
-              className="h-12 w-full rounded-xl bg-blue-600 text-base font-bold text-white dark:bg-theme-primary sm:h-18 sm:w-62.5 sm:rounded-[20px] sm:text-2xl"
+              className="ui-button ui-button-primary"
             >
               동아리 생성하기
             </button>
@@ -293,12 +299,12 @@ export default function ClubMainPage() {
   if (!selectedClub) {
     return (
       <main className="flex min-h-[70vh] items-center justify-center bg-slate-50 px-4 dark:bg-theme-page sm:px-6">
-        <section className="flex w-full max-w-xl flex-col items-center gap-6 rounded-2xl bg-white px-5 py-10 text-center shadow-[0px_4px_12px_0px_rgba(0,0,0,0.08)] dark:bg-theme-surface dark:shadow-theme-shadow sm:gap-8 sm:px-12 sm:py-14">
+        <section className="flex w-full max-w-xl flex-col items-start gap-6 py-10">
           <div>
-            <h1 className="text-2xl font-bold text-gray-900 dark:text-theme-text sm:text-3xl">
+            <h1 className="ui-page-title">
               접근할 수 없는 동아리입니다.
             </h1>
-            <p className="mt-4 text-base leading-7 text-slate-900/60 dark:text-theme-muted">
+            <p className="mt-4 text-base leading-7 text-theme-muted">
               존재하지 않는 동아리이거나, 현재 계정으로 가입되어 있지 않은
               동아리입니다.
             </p>
@@ -308,14 +314,14 @@ export default function ClubMainPage() {
             <button
               type="button"
               onClick={() => navigate(`/club/main/${clubs[0].clubId}`, { replace: true })}
-              className="h-12 rounded-xl bg-sky-700 dark:bg-theme-primary px-5 text-sm font-semibold text-white hover:bg-sky-800 dark:hover:bg-theme-primary-hover"
+              className="ui-button ui-button-primary"
             >
               내 동아리로 이동
             </button>
             <button
               type="button"
               onClick={() => navigate("/club/apply")}
-              className="h-12 rounded-xl border border-slate-300 dark:border-theme-border-strong bg-white dark:bg-theme-surface px-5 text-sm font-semibold text-slate-700 dark:text-theme-secondary hover:bg-slate-50 dark:hover:bg-theme-hover"
+              className="ui-button ui-button-secondary"
             >
               동아리 신청하기
             </button>
@@ -415,19 +421,19 @@ export default function ClubMainPage() {
   };
 
   return (
-    <main className="min-h-screen bg-slate-50 px-4 py-6 dark:bg-theme-page sm:px-6 sm:py-8 lg:px-12 lg:py-12">
-      <section className="mx-auto flex w-full max-w-330 flex-col">
-        <header className="flex flex-col gap-5 border-b border-slate-300 pb-0 dark:border-theme-border-strong sm:gap-7">
+    <main className="ui-page">
+      <section className="ui-container ui-width-browse flex flex-col">
+        <header className="flex flex-col gap-6">
           <div className="flex w-full flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="relative min-w-0" ref={clubMenuRef}>
+            <div className="relative min-w-0" ref={clubMenuRef} onKeyDown={(event) => { if (event.key === "Escape" && isClubMenuOpen) { setIsClubMenuOpen(false); clubMenuRef.current?.querySelector("button")?.focus(); } }}>
               <button
                 type="button"
                 onClick={() => setIsClubMenuOpen((prev) => !prev)}
-                className="flex max-w-full items-center gap-1 rounded-lg py-1 pr-2 text-left hover:bg-slate-100 dark:hover:bg-theme-hover"
+                className="flex min-h-11 max-w-full items-center gap-2 rounded-lg py-1 pr-2 text-left hover:bg-theme-hover"
                 aria-expanded={isClubMenuOpen}
-                aria-haspopup="menu"
+                aria-controls="club-switcher"
               >
-                <h1 className="truncate text-2xl font-bold leading-8 text-gray-900 dark:text-theme-text sm:text-3xl sm:leading-9 lg:text-4xl lg:leading-10">
+                <h1 className="ui-page-title break-keep">
                   {selectedClub.clubName}
                 </h1>
                 <ChevronDown className={`h-5 w-5 shrink-0 text-slate-500 transition-transform dark:text-theme-muted ${isClubMenuOpen ? "rotate-180" : ""}`} />
@@ -435,8 +441,8 @@ export default function ClubMainPage() {
 
               {isClubMenuOpen && (
                 <div
-                  className="absolute left-0 top-full z-40 mt-2 max-h-80 w-[min(18rem,calc(100vw-2rem))] overflow-y-auto rounded-xl border border-slate-200 bg-white py-2 shadow-lg dark:border-theme-border dark:bg-theme-surface dark:shadow-theme-shadow"
-                  role="menu"
+                  className="ui-menu absolute left-0 top-full z-30 mt-2 max-h-80 w-[min(18rem,calc(100vw-2rem))] overflow-y-auto py-2"
+                  id="club-switcher"
                 >
                   {clubs.map((club) => {
                     const isSelected = Number(club.clubId) === Number(selectedClubId);
@@ -445,7 +451,6 @@ export default function ClubMainPage() {
                       <button
                         key={club.clubId}
                         type="button"
-                        role="menuitem"
                         onClick={() => handleSelectClub(club.clubId)}
                         className={`flex w-full flex-col px-4 py-3 text-left hover:bg-slate-50 dark:hover:bg-theme-hover ${
                           isSelected ? "bg-sky-50 dark:bg-theme-accent" : ""
@@ -453,13 +458,13 @@ export default function ClubMainPage() {
                       >
                         <span
                           className={`text-sm font-bold ${
-                            isSelected ? "text-sky-700 dark:text-theme-link" : "text-gray-900 dark:text-theme-text"
+                            isSelected ? "text-theme-link" : "text-theme-text"
                           }`}
                         >
                           {club.clubName}
                         </span>
                         {club.category && (
-                          <span className="mt-1 text-xs text-slate-900/50 dark:text-theme-muted">
+                          <span className="mt-1 text-xs text-theme-muted">
                             {club.category}
                           </span>
                         )}
@@ -474,7 +479,7 @@ export default function ClubMainPage() {
               {isPresident && (
                 <button
                   onClick={handlePresidentManageClick}
-                  className="flex h-11 items-center justify-center gap-2 rounded-xl border border-sky-700/30 bg-white px-4 text-sm font-semibold text-sky-700 hover:border-sky-700 hover:bg-sky-50 dark:border-theme-focus dark:bg-theme-surface dark:text-theme-link dark:hover:border-theme-focus dark:hover:bg-theme-accent-hover sm:h-12 sm:px-5"
+                  className="ui-button ui-button-secondary"
                 >
                   <Settings className="h-4 w-4" aria-hidden="true" />
                   대표 관리
@@ -484,7 +489,7 @@ export default function ClubMainPage() {
               {canManageClub && (
                 <button
                   onClick={handlePostCreateClick}
-                  className="flex h-11 items-center justify-center gap-2 rounded-xl bg-sky-700 px-4 text-sm font-semibold text-white hover:bg-sky-800 dark:bg-theme-primary dark:hover:bg-theme-primary-hover sm:h-12 sm:px-5"
+                  className="ui-button ui-button-primary"
                 >
                   <FilePenLine className="h-4 w-4" aria-hidden="true" />
                   게시물 작성
@@ -521,7 +526,7 @@ export default function ClubMainPage() {
               })}
             </div>
 
-            <p className="min-w-0 truncate text-sm text-slate-900/60 dark:text-theme-muted sm:text-base">
+            <p className="min-w-0 text-sm leading-5 text-theme-muted [overflow-wrap:anywhere]">
               {previewMemberNames.join(", ")}
               {hiddenMemberCount > 0 && (
                 <span> 외 {hiddenMemberCount}명</span>
@@ -529,47 +534,15 @@ export default function ClubMainPage() {
             </p>
           </div>
 
-          <nav className="grid grid-cols-3" aria-label="동아리 페이지 메뉴">
-            <button
-              onClick={() => handleTabChange("feeds")}
-              className={`min-h-12 px-2 py-3 text-sm font-semibold sm:px-7 sm:text-base ${
-                activeTab === "feeds"
-                  ? "border-b-2 border-blue-600 dark:border-theme-focus text-blue-600 dark:text-theme-link"
-                  : "text-slate-900/60 dark:text-theme-muted"
-              }`}
-            >
-              피드
-            </button>
-
-            <button
-              onClick={() => handleTabChange("members")}
-              className={`min-h-12 px-2 py-3 text-sm font-semibold sm:px-7 sm:text-base ${
-                activeTab === "members"
-                  ? "border-b-2 border-blue-600 dark:border-theme-focus text-blue-600 dark:text-theme-link"
-                  : "text-slate-900/60 dark:text-theme-muted"
-              }`}
-            >
-              멤버
-            </button>
-
-            <button
-              onClick={() => handleTabChange("calendar")}
-              className={`min-h-12 px-2 py-3 text-sm font-semibold sm:px-7 sm:text-base ${
-                activeTab === "calendar"
-                  ? "border-b-2 border-blue-600 dark:border-theme-focus text-blue-600 dark:text-theme-link"
-                  : "text-slate-900/60 dark:text-theme-muted"
-              }`}
-            >
-              캘린더
-            </button>
-          </nav>
+          <ContentTabs idPrefix="club-tab" panelId="club-panel" label="동아리 페이지 메뉴" value={activeTab}
+            items={[{ key: "feeds", label: "피드" }, { key: "members", label: "멤버" }, { key: "calendar", label: "캘린더" }]} onChange={handleTabChange} />
         </header>
 
-        {/* 조건부로 렌더링 -> 피드 or 멤버 or 캘린더 */}
+        <div id="club-panel" role="tabpanel" aria-labelledby={`club-tab-${activeTab}`} tabIndex={0} className="min-w-0">
         {activeTab === "feeds" && canManageClub && !isOrderingPosts && (
           <div className="mt-4 flex justify-end sm:mt-5">
             <button type="button" onClick={() => setOrderingClubId(selectedClubId)}
-              className="w-full rounded-xl border border-sky-700/30 bg-white px-5 py-3 text-sm font-semibold text-sky-700 hover:bg-sky-50 dark:border-theme-focus dark:bg-theme-surface dark:text-theme-link dark:hover:bg-theme-accent-hover sm:w-auto">
+              className="ui-button ui-button-secondary w-full sm:w-auto">
               게시물 순서 편집
             </button>
           </div>
@@ -579,13 +552,13 @@ export default function ClubMainPage() {
             onClose={() => setOrderingClubId(null)}
             onSaved={() => { setCurrentFeedPage(1); setOrderingClubId(null); }} />
         ) : activeTab === "feeds" ? (
-          <section className="grid grid-cols-1 gap-4 py-5 md:grid-cols-2 md:gap-6 lg:gap-10 lg:py-7">
+          <section className="grid min-w-0 grid-cols-1 gap-4 py-6 md:grid-cols-2 md:gap-6">
             {isPostsLoading ? (
-              <p>게시글을 불러오는 중입니다...</p>
+              <p role="status" className="text-theme-secondary">게시글을 불러오는 중입니다...</p>
             ) : isPostsError ? (
-              <p>게시글을 불러오지 못했습니다.</p>
+              <InlineNotice type="error"><p>게시글을 불러오지 못했습니다.</p><Button variant="secondary" className="mt-3" onClick={() => refetchPosts()}>다시 시도</Button></InlineNotice>
             ) : feeds.length === 0 ? (
-              <div className="flex min-h-48 items-center justify-center rounded-xl border border-dashed border-slate-300 bg-white px-5 text-center text-sm font-medium text-slate-900/50 dark:border-theme-border-strong dark:bg-theme-surface dark:text-theme-muted md:col-span-2 md:min-h-80 md:text-base">
+              <div className="flex min-h-48 items-center justify-center text-base text-theme-secondary md:col-span-2">
                 아직 작성된 게시글이 없습니다.
               </div>
             ) : (
@@ -618,11 +591,11 @@ export default function ClubMainPage() {
         ) : activeTab === "members" ? (
           <section className="py-5 sm:py-7">
             {isMembersLoading ? (
-              <p>멤버 정보를 불러오는 중입니다...</p>
+              <p role="status" className="text-theme-secondary">멤버 정보를 불러오는 중입니다...</p>
             ) : isMembersError ? (
-              <p>멤버 정보를 불러오지 못했습니다.</p>
+              <InlineNotice type="error"><p>멤버 정보를 불러오지 못했습니다.</p><Button variant="secondary" className="mt-3" onClick={() => refetchMembers()}>다시 시도</Button></InlineNotice>
             ) : members.length === 0 ? (
-              <div className="flex min-h-48 items-center justify-center rounded-xl border border-dashed border-slate-300 bg-white px-5 text-center text-sm font-medium text-slate-900/50 dark:border-theme-border-strong dark:bg-theme-surface dark:text-theme-muted sm:min-h-80 sm:text-base">
+              <div className="flex min-h-48 items-center justify-center text-base text-theme-secondary">
                 아직 표시할 멤버가 없습니다.
               </div>
             ) : (
@@ -632,7 +605,7 @@ export default function ClubMainPage() {
                 return (
                   <div
                     key={member.userId}
-                    className="mb-2 flex min-h-16 items-center gap-3 rounded-xl border border-slate-200 bg-white px-3 py-2.5 shadow-sm dark:border-theme-border dark:bg-theme-surface sm:mb-0 sm:h-16 sm:rounded-none sm:border-x-0 sm:border-t-0 sm:bg-transparent sm:px-0 sm:shadow-none sm:dark:bg-transparent"
+                    className="flex min-h-16 items-center gap-4 border-b border-theme-border py-4"
                   >
                     <SafeImage
                       src={profileImage}
@@ -645,13 +618,13 @@ export default function ClubMainPage() {
                         </div>
                       }
                     />
-                    <div className="flex min-w-0 flex-1 items-center justify-between gap-3 sm:block">
+                    <div className="flex min-w-0 flex-1 items-center justify-between gap-3">
                       <div className="min-w-0">
-                      <span className="text-sm font-bold text-gray-900 dark:text-theme-text">
+                      <span className="text-sm font-bold text-theme-text">
                         {member.name}
                       </span>
                       </div>
-                      <span className="shrink-0 rounded-full bg-sky-50 px-2.5 py-1 text-xs font-semibold text-sky-700 dark:bg-theme-accent dark:text-theme-link sm:mt-0.5 sm:inline-block sm:bg-transparent sm:px-0 sm:py-0 sm:text-sm sm:font-normal sm:text-slate-900/60 sm:dark:bg-transparent sm:dark:text-theme-muted">
+                      <span className="shrink-0 rounded-full bg-theme-accent px-2 py-1 text-xs font-semibold leading-5 text-theme-link">
                         {roleMap[member.role] ?? member.role}
                       </span>
                     </div>
@@ -664,47 +637,11 @@ export default function ClubMainPage() {
           <ClubCalendar clubId={selectedClubId} canManage={canManageClub} />
         )}
 
+        </div>
         {/* 페이지 이동 섹션 */}
-        {activeTab !== "calendar" && !isOrderingPosts && totalPages > 1 && (
-          <div className="flex justify-center overflow-x-auto pb-7 pt-1">
-          <div className="flex items-center gap-1">
-            <button
-              onClick={handlePrevPage}
-              disabled={currentPage === 1}
-              className="flex h-10 w-10 items-center justify-center rounded-2xl text-neutral-800 dark:text-theme-text hover:bg-slate-200 dark:hover:bg-theme-hover disabled:cursor-not-allowed
-              disabled:text-gray-300 dark:disabled:text-theme-disabled disabled:hover:bg-transparent"
-            >
-              ‹
-            </button>
-
-            {paginationPages.map((page) => {
-              return (
-                <button
-                  key={page}
-                  onClick={() =>
-                    activeTab === "feeds"
-                      ? setCurrentFeedPage(page)
-                      : setCurrentMemberPage(page)
-                  }
-                  className={`flex h-10 w-10 items-center justify-center rounded-2xl text-base font-medium 
-                    ${currentPage === page ? "bg-sky-700 dark:bg-theme-primary text-slate-50" : "text-gray-900/60 dark:text-theme-muted hover:bg-slate-200 dark:hover:bg-theme-hover"}`}
-                >
-                  {page}
-                </button>
-              );
-            })}
-
-            <button
-              onClick={handleNextPage}
-              disabled={currentPage === totalPages}
-              className="flex h-10 w-10 items-center justify-center rounded-2xl text-neutral-800 dark:text-theme-text hover:bg-slate-200 dark:hover:bg-theme-hover disabled:cursor-not-allowed
-              disabled:text-gray-300 dark:disabled:text-theme-disabled disabled:hover:bg-transparent"
-            >
-              ›
-            </button>
-          </div>
-          </div>
-        )}
+        {activeTab !== "calendar" && !isOrderingPosts && totalPages > 1 && <ListPagination label={activeTab === "feeds" ? "동아리 피드 페이지" : "동아리 멤버 페이지"}
+          page={currentPage} totalPages={totalPages} pageNumbers={paginationPages}
+          onChange={(page) => { if (page === currentPage - 1) handlePrevPage(); else if (page === currentPage + 1) handleNextPage(); else if (activeTab === "feeds") setCurrentFeedPage(page); else setCurrentMemberPage(page); }} />}
       </section>
     </main>
   );

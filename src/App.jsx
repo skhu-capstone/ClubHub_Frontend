@@ -22,6 +22,8 @@ import ClubDetailPage from "./pages/club/ClubDetailPage";
 import VerifiedRoute from "./components/common/VerifiedRoute";
 import NotificationsPage from "./pages/notifications/NotificationsPage";
 import NotificationEventPage from "./pages/notifications/NotificationEventPage";
+import NotFoundPage from "./pages/NotFoundPage";
+import RouteContent from "./components/common/RouteContent";
 
 function page(path, element) {
   return (
@@ -36,13 +38,16 @@ function page(path, element) {
 export default function App() {
   return (
     <>
+      <a href="#main-content" className="ui-skip-link">본문 바로가기</a>
       <Header />
+      <RouteContent>
       <Routes>
         {page("/login", <LoginPage />)}
         {page("/email-verify", <EmailVerifyPage />)}
         <Route element={<VerifiedRoute allowGuest />}>
           {page("/", <MainPage />)}
           {page("/cooperation", <CooperationPage />)}
+          {page("*", <NotFoundPage />)}
         </Route>
         <Route element={<VerifiedRoute />}>
           {page("/notifications", <NotificationsPage />)}
@@ -64,6 +69,7 @@ export default function App() {
           {page("/club/posts/:id", <ClubPostDetail />)}
         </Route>
       </Routes>
+      </RouteContent>
       <Footer />
     </>
   );

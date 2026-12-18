@@ -1,6 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { ArrowLeft, CalendarDays, Loader2, MapPin } from "lucide-react";
+import PageContainer from "../../components/common/PageContainer";
+import Button from "../../components/common/Button";
+import InlineNotice from "../../components/common/InlineNotice";
 import { useAuth } from "../../context/AuthContext";
 import { getClubEventDetail } from "../../services/calendarService";
 import { resolveNotificationEvent } from "../../utils/resolveNotificationEvent";
@@ -27,29 +30,23 @@ export default function NotificationEventPage() {
   });
   const event = query.data;
   return (
-    <main className="min-h-[70vh] bg-slate-50 px-4 py-6 dark:bg-theme-page sm:px-6 sm:py-8 lg:py-12">
-      <section className="mx-auto max-w-2xl">
-        <button type="button" onClick={() => navigate("/notifications")} className="mb-5 flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 dark:text-theme-secondary dark:hover:bg-theme-hover"><ArrowLeft size={18} />알림 목록으로</button>
-        {isValidId && query.isPending ? (
-          <div role="status" className="flex min-h-64 items-center justify-center gap-2 text-slate-500 dark:text-theme-muted"><Loader2 size={20} className="animate-spin" />일정을 불러오는 중입니다...</div>
-        ) : query.isError || !event ? (
-          <div role="alert" className="rounded-2xl bg-white p-6 text-center dark:bg-theme-surface">
-            <p className="text-sm text-slate-600 dark:text-theme-secondary">{!isValidId ? "잘못된 일정 주소입니다." : query.error?.response?.data?.message || query.error?.message || "일정을 찾을 수 없습니다."}</p>
-            {isValidId && query.error?.status !== 404 && <button type="button" onClick={() => query.refetch()} className="mt-3 min-h-11 px-4 text-sm font-semibold text-blue-600 dark:text-theme-link">다시 시도</button>}
-          </div>
-        ) : (
-          <article className="rounded-2xl bg-white p-4 shadow-sm dark:bg-theme-surface dark:shadow-theme-shadow sm:p-6">
-            <p className="mb-2 text-xs font-semibold text-blue-600 dark:text-theme-link">{event.clubName || "동아리"} 일정</p>
-            <h1 className="text-2xl font-bold text-gray-900 [overflow-wrap:anywhere] dark:text-theme-text">{event.title}</h1>
-            <dl className="mt-6 space-y-4 text-sm text-slate-600 dark:text-theme-secondary">
-              <div className="flex gap-3"><CalendarDays size={20} className="shrink-0" /><div className="min-w-0"><dt className="mb-1 font-semibold">일시</dt><dd className="[overflow-wrap:anywhere]">{formatDate(event.startAt)} ~ {formatDate(event.endAt)}</dd></div></div>
-              <div className="flex gap-3"><MapPin size={20} className="shrink-0" /><div className="min-w-0"><dt className="mb-1 font-semibold">장소</dt><dd className="[overflow-wrap:anywhere]">{event.location || "미정"}</dd></div></div>
-            </dl>
-            {event.description && <p className="mt-6 whitespace-pre-wrap text-sm leading-7 text-gray-800 [overflow-wrap:anywhere] dark:text-theme-text">{event.description}</p>}
-            <button type="button" onClick={() => navigate(`/club/main/${event.clubId}?tab=calendar`)} className="mt-6 min-h-11 w-full rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white hover:bg-blue-700 dark:bg-theme-primary dark:hover:bg-theme-primary-hover">동아리 일정 보기</button>
-          </article>
-        )}
-      </section>
-    </main>
+    <PageContainer>
+      <Button variant="ghost" onClick={() => navigate("/notifications")} className="mb-6"><ArrowLeft className="h-5 w-5" aria-hidden="true" />알림 목록으로</Button>
+      {isValidId && query.isPending ? <p role="status" className="flex min-h-48 items-center gap-3 text-theme-secondary"><Loader2 className="h-5 w-5 motion-safe:animate-spin" aria-hidden="true" />일정을 불러오는 중입니다...</p>
+        : query.isError || !event ? <InlineNotice type="error"><p>{!isValidId ? "잘못된 일정 주소입니다." : query.error?.response?.data?.message || query.error?.message || "일정을 찾을 수 없습니다."}</p>
+          {isValidId && query.error?.status !== 404 && <Button variant="secondary" className="mt-4" onClick={() => query.refetch()}>다시 시도</Button>}
+        </InlineNotice> : <article>
+          <header className="border-b border-theme-border pb-6">
+            <h1 className="ui-page-title break-keep">{event.title}</h1>
+            <p className="mt-3 text-sm leading-5 text-theme-secondary">{event.clubName || "동아리"} 일정</p>
+          </header>
+          <dl className="my-6 flex flex-col gap-6">
+            <div><dt className="flex items-center gap-2 text-sm font-semibold text-theme-secondary"><CalendarDays className="h-5 w-5" aria-hidden="true" />일시</dt><dd className="mt-2 text-base leading-6 text-theme-text tabular-nums [overflow-wrap:anywhere]">{formatDate(event.startAt)} ~ {formatDate(event.endAt)}</dd></div>
+            <div><dt className="flex items-center gap-2 text-sm font-semibold text-theme-secondary"><MapPin className="h-5 w-5" aria-hidden="true" />장소</dt><dd className="mt-2 text-base leading-6 text-theme-text [overflow-wrap:anywhere]">{event.location || "미정"}</dd></div>
+          </dl>
+          {event.description && <p className="mb-6 whitespace-pre-wrap text-base leading-7 text-theme-text [overflow-wrap:anywhere]">{event.description}</p>}
+          <Button className="w-full" onClick={() => navigate(`/club/main/${event.clubId}?tab=calendar`)}>동아리 일정 보기</Button>
+        </article>}
+    </PageContainer>
   );
 }

@@ -2,10 +2,8 @@ import { createElement, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams } from "react-router-dom";
 import {
-  AlertCircle,
   ArrowLeft,
   CalendarDays,
-  Loader2,
   Mail,
   MapPin,
   Users,
@@ -17,28 +15,17 @@ import {
 } from "../../services/clubService";
 import useMyClubs from "../../hooks/useMyClubs";
 import usePendingClubJoins from "../../hooks/usePendingClubJoins";
-import { DEFAULT_FEED_IMAGE } from "../../utils/imageUtils";
+import PageContainer from "../../components/common/PageContainer";
+import Button from "../../components/common/Button";
+import InlineNotice from "../../components/common/InlineNotice";
+import BrowseState from "../../components/common/BrowseState";
 import { trackEvent } from "../../utils/analytics";
 
 function InfoItem({ icon: Icon, label, value }) {
-  return (
-    <div className="flex gap-3 rounded-xl bg-slate-50 dark:bg-theme-subtle p-4">
-      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white dark:bg-theme-surface text-blue-600 dark:text-theme-link shadow-sm dark:shadow-theme-shadow">
-        {createElement(Icon, {
-          size: 18,
-          strokeWidth: 2,
-        })}
-      </div>
-
-      <div className="min-w-0">
-        <p className="text-xs font-medium text-gray-400 dark:text-theme-muted">{label}</p>
-
-        <p className="mt-1 break-words text-sm font-medium text-gray-700 dark:text-theme-secondary">
-          {value || "정보 없음"}
-        </p>
-      </div>
-    </div>
-  );
+  return <dl className="min-w-0">
+    <dt className="flex items-center gap-2 text-sm font-semibold leading-5 text-theme-secondary">{createElement(Icon, { className: "h-4 w-4 shrink-0", "aria-hidden": true })}{label}</dt>
+    <dd className="mt-2 text-base leading-6 text-theme-text [overflow-wrap:anywhere]">{value || "정보 없음"}</dd>
+  </dl>;
 }
 
 export default function ClubDetailPage() {
@@ -154,219 +141,57 @@ export default function ClubDetailPage() {
     joinMutation.mutate();
   };
 
-  if (isLoading) {
-    return (
-      <main className="flex min-h-[calc(100vh-64px)] items-center justify-center bg-slate-50 dark:bg-theme-subtle">
-        <div className="flex flex-col items-center gap-3 text-gray-400 dark:text-theme-muted">
-          <Loader2 size={30} className="animate-spin text-blue-500 dark:text-theme-link" />
-
-          <p className="text-sm">동아리 정보를 불러오는 중입니다.</p>
-        </div>
-      </main>
-    );
-  }
-
-  if (isError || !club) {
-    return (
-      <main className="flex min-h-[calc(100vh-64px)] items-center justify-center bg-slate-50 dark:bg-theme-subtle px-5">
-        <div className="flex w-full max-w-lg flex-col items-center gap-3 rounded-2xl border border-red-100 dark:border-theme-danger-border bg-white dark:bg-theme-surface p-10 text-center shadow-sm dark:shadow-theme-shadow">
-          <AlertCircle size={32} className="text-red-400 dark:text-theme-danger" />
-
-          <p className="font-medium text-gray-700 dark:text-theme-secondary">
-            {clubError?.response?.status === 404 ? "삭제된 동아리입니다." : "동아리 정보를 불러오지 못했습니다."}
-          </p>
-
-          <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={() => navigate(-1)}
-              className="cursor-pointer rounded-lg border border-gray-200 dark:border-theme-border px-4 py-2 text-sm text-gray-600 dark:text-theme-secondary hover:bg-gray-50 dark:hover:bg-theme-hover"
-            >
-              돌아가기
-            </button>
-
-            <button
-              type="button"
-              onClick={() => refetch()}
-              className="cursor-pointer rounded-lg bg-blue-600 dark:bg-theme-primary px-4 py-2 text-sm text-white hover:bg-blue-700 dark:hover:bg-theme-primary-hover"
-            >
-              다시 시도
-            </button>
-          </div>
-        </div>
-      </main>
-    );
-  }
+  if (isLoading) return <PageContainer><BrowseState loading count={1} title="동아리 정보를 불러오는 중입니다." className="md:grid-cols-1 lg:grid-cols-1" /></PageContainer>;
+  if (isError || !club) return <PageContainer>
+    <BrowseState title={clubError?.response?.status === 404 ? "삭제된 동아리입니다." : "동아리 정보를 불러오지 못했습니다."} error="동아리 목록에서 다시 선택하거나 재시도해주세요." onRetry={() => refetch()} />
+    <Button className="mt-4" variant="ghost" onClick={() => navigate(-1)}><ArrowLeft className="h-5 w-5" aria-hidden="true" />돌아가기</Button>
+  </PageContainer>;
 
   return (
-    <main className="min-h-[calc(100vh-64px)] bg-slate-50 dark:bg-theme-subtle px-5 py-8 sm:px-8 sm:py-12">
-      <div className="mx-auto max-w-5xl">
-        <button
-          type="button"
-          onClick={() => navigate(-1)}
-          className="mb-5 flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-sm font-medium text-gray-500 dark:text-theme-muted transition-colors hover:bg-white dark:hover:bg-theme-hover hover:text-gray-800 dark:hover:text-theme-text"
-        >
-          <ArrowLeft size={17} />
-          동아리 목록으로
-        </button>
-
-        <article className="overflow-hidden rounded-3xl border border-gray-100 dark:border-theme-border bg-white dark:bg-theme-surface shadow-sm dark:shadow-theme-shadow">
-          <div className="relative aspect-[21/8] min-h-56 overflow-hidden bg-gradient-to-br from-blue-50 dark:from-theme-page to-indigo-100 dark:to-theme-accent">
-            {club.imageUrl && !hasImageError ? (
-              <img
-                src={club.imageUrl}
-                alt={`${club.clubName} 대표 이미지`}
-                className="h-full w-full object-cover"
-                onError={() => setHasImageError(true)}
-              />
-            ) : (
-              <img src={DEFAULT_FEED_IMAGE} alt="동아리 기본 이미지" className="h-full w-full object-cover" />
-            )}
-          </div>
-
-          <div className="p-6 sm:p-9">
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div>
-                {club.category && (
-                  <span className="inline-flex rounded-full bg-blue-50 dark:bg-theme-accent px-3 py-1 text-xs font-semibold text-blue-700 dark:text-theme-link">
-                    {club.category}
-                  </span>
-                )}
-
-                <h1 className="mt-3 text-2xl font-bold text-gray-900 dark:text-theme-text sm:text-3xl">
-                  {club.clubName}
-                </h1>
-
-                <p className="mt-3 text-base leading-7 text-gray-500 dark:text-theme-muted">
-                  {club.shortDescription ||
-                    "동아리 소개가 아직 등록되지 않았습니다."}
-                </p>
-              </div>
-
-              <div className="flex items-center gap-2 rounded-xl bg-blue-50 dark:bg-theme-accent px-4 py-2 text-sm font-medium text-blue-700 dark:text-theme-link">
-                <Users size={17} />
-                <span>{club.memberCount ?? 0}명</span>
-              </div>
+    <PageContainer>
+      <Button variant="ghost" onClick={() => navigate(-1)} className="mb-6"><ArrowLeft className="h-5 w-5" aria-hidden="true" />동아리 목록으로</Button>
+      <article className="flex min-w-0 flex-col gap-8 lg:gap-10">
+        <header>
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <h1 className="ui-page-title min-w-0">{club.clubName}</h1>
+            <div className="flex flex-wrap items-center gap-3">
+              {club.category && <span className="rounded-full bg-theme-accent px-3 py-1 text-xs font-semibold leading-5 text-theme-link">{club.category}</span>}
+              <span className="inline-flex items-center gap-2 text-sm leading-5 text-theme-secondary tabular-nums"><Users className="h-4 w-4" aria-hidden="true" />{club.memberCount ?? 0}명</span>
             </div>
-
-            <section className="mt-8">
-              <h2 className="text-base font-bold text-gray-900 dark:text-theme-text">동아리 소개</h2>
-
-              <p className="mt-3 whitespace-pre-wrap text-sm leading-7 text-gray-600 dark:text-theme-secondary">
-                {club.detailDescription ||
-                  "상세 소개가 아직 등록되지 않았습니다."}
-              </p>
-            </section>
-
-            <section className="mt-8 grid gap-3 sm:grid-cols-3">
-              <InfoItem
-                icon={CalendarDays}
-                label="정기 모임"
-                value={club.regularMeetingTime}
-              />
-
-              <InfoItem
-                icon={MapPin}
-                label="활동 장소"
-                value={club.activityLocation}
-              />
-
-              <InfoItem icon={Mail} label="연락처" value={club.contact} />
-            </section>
-
-            <section className="mt-10 border-t border-gray-100 dark:border-theme-border pt-8">
-              <h2 className="text-lg font-bold text-gray-900 dark:text-theme-text">
-                동아리 가입 신청
-              </h2>
-
-              <p className="mt-2 text-sm text-gray-500 dark:text-theme-muted">
-                가입하고 싶은 이유나 간단한 자기소개를 작성해주세요.
-              </p>
-
-              <textarea
-                value={joinMessage}
-                onChange={(event) => setJoinMessage(event.target.value)}
-                placeholder="예) 웹 개발에 관심이 많고 동아리 프로젝트에 적극적으로 참여하고 싶습니다."
-                rows={5}
-                disabled={cannotJoin || joinMutation.isPending}
-                className="mt-5 w-full resize-none rounded-xl border border-gray-200 dark:border-theme-border px-4 py-3 text-sm leading-6 outline-none transition-colors focus:border-blue-400 dark:focus:border-theme-focus disabled:cursor-not-allowed disabled:bg-gray-50 dark:disabled:bg-theme-subtle disabled:text-gray-400 dark:disabled:text-theme-disabled"
-              />
-
-              {hasError && (
-                <p role="alert" className="mt-2 text-sm text-red-500 dark:text-theme-danger">
-                  소속 또는 가입 신청 상태를 확인하지 못했습니다.
-                  <button
-                    type="button"
-                    onClick={() => {
-                      refetchMyClubs();
-                      refetchJoins();
-                    }}
-                    className="ml-2 underline"
-                  >
-                    다시 시도
-                  </button>
-                </p>
-              )}
-              <div className="mt-4 flex justify-end gap-3">
-                {isApplied && !isMember && (
-                  <button
-                    type="button"
-                    disabled={
-                      isChecking ||
-                      hasError ||
-                      cancelMutation.isPending ||
-                      joinMutation.isPending
-                    }
-                    onClick={() => {
-                      if (
-                        isAuthenticated &&
-                        !isChecking &&
-                        !hasError &&
-                        !cancelMutation.isPending &&
-                        !joinMutation.isPending &&
-                        window.confirm("가입 신청을 취소하시겠습니까?")
-                      )
-                        cancelMutation.mutate();
-                    }}
-                    className="rounded-lg border border-red-200 dark:border-theme-danger-border px-5 py-3 text-sm text-red-600 dark:text-theme-danger disabled:opacity-50 cursor-pointer"
-                  >
-                    {cancelMutation.isPending ? "취소 중..." : "가입 신청 취소"}
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={handleJoin}
-                  disabled={
-                    cannotJoin ||
-                    !joinMessage.trim() ||
-                    joinMutation.isPending ||
-                    cancelMutation.isPending
-                  }
-                  className="flex min-w-36 cursor-pointer items-center justify-center gap-2 rounded-lg bg-blue-600 dark:bg-theme-primary px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-blue-700 dark:hover:bg-theme-primary-hover disabled:cursor-not-allowed disabled:bg-gray-400 dark:disabled:bg-theme-disabled-bg"
-                >
-                  {joinMutation.isPending && (
-                    <Loader2 size={16} className="animate-spin" />
-                  )}
-
-                  {isMember
-                    ? "이미 소속된 동아리 입니다."
-                    : isApplied
-                      ? "신청 완료 · 승인 대기"
-                      : isChecking || hasError
-                        ? "소속 확인 중"
-                        : joinState.blocked
-                          ? "신청 불가"
-                          : joinMutation.isPending
-                            ? "신청 중..."
-                            : joinState.canReapply
-                              ? "다시 가입 신청하기"
-                              : "가입 신청하기"}
-                </button>
-              </div>
-            </section>
           </div>
-        </article>
-      </div>
-    </main>
+          <p className="mt-3 text-base leading-6 text-theme-secondary">{club.shortDescription || "동아리 소개가 아직 등록되지 않았습니다."}</p>
+        </header>
+        {club.imageUrl && !hasImageError ? <img src={club.imageUrl} alt={`${club.clubName} 대표 이미지`} className="block h-auto w-full rounded-lg" onError={() => setHasImageError(true)} />
+          : hasImageError && <InlineNotice>대표 이미지를 불러오지 못했습니다.</InlineNotice>}
+        <section>
+          <h2 className="ui-section-title">동아리 소개</h2>
+          <p className="mt-4 whitespace-pre-wrap text-base leading-7 text-theme-secondary [overflow-wrap:anywhere]">{club.detailDescription || "상세 소개가 아직 등록되지 않았습니다."}</p>
+        </section>
+        <section aria-label="동아리 활동 정보" className="grid grid-cols-1 gap-6 border-y border-theme-border py-6 sm:grid-cols-3">
+          <InfoItem icon={CalendarDays} label="정기 모임" value={club.regularMeetingTime} />
+          <InfoItem icon={MapPin} label="활동 장소" value={club.activityLocation} />
+          <InfoItem icon={Mail} label="연락처" value={club.contact} />
+        </section>
+        <section aria-labelledby="join-title">
+          <h2 id="join-title" className="ui-section-title">동아리 가입 신청</h2>
+          <p id="join-help" className="mt-2 text-sm leading-5 text-theme-muted">가입하고 싶은 이유나 간단한 자기소개를 작성해주세요.</p>
+          <label htmlFor="join-message" className="ui-label mb-2 mt-6">가입 신청 메시지</label>
+          <textarea id="join-message" value={joinMessage} onChange={(event) => setJoinMessage(event.target.value)} rows={5}
+            placeholder="예) 웹 개발에 관심이 많고 동아리 프로젝트에 적극적으로 참여하고 싶습니다."
+            disabled={cannotJoin || joinMutation.isPending} aria-describedby="join-help" className="ui-input resize-y" />
+          {hasError && <InlineNotice className="mt-4" type="error"><p>소속 또는 가입 신청 상태를 확인하지 못했습니다.</p><Button className="mt-3" variant="secondary" onClick={() => { refetchMyClubs(); refetchJoins(); }}>다시 시도</Button></InlineNotice>}
+          <div className="mt-6 flex flex-wrap justify-end gap-3">
+            {isApplied && !isMember && <Button variant="danger" size="form" pending={cancelMutation.isPending}
+              disabled={isChecking || hasError || joinMutation.isPending}
+              onClick={() => {
+                if (isAuthenticated && !isChecking && !hasError && !cancelMutation.isPending && !joinMutation.isPending && window.confirm("가입 신청을 취소하시겠습니까?")) cancelMutation.mutate();
+              }}>{cancelMutation.isPending ? "취소 중..." : "가입 신청 취소"}</Button>}
+            <Button size="form" pending={joinMutation.isPending} disabled={cannotJoin || !joinMessage.trim() || cancelMutation.isPending} onClick={handleJoin} className="w-full sm:w-auto">
+              {isMember ? "이미 소속된 동아리 입니다." : isApplied ? "신청 완료 · 승인 대기" : isChecking || hasError ? "소속 확인 중" : joinState.blocked ? "신청 불가" : joinMutation.isPending ? "신청 중..." : joinState.canReapply ? "다시 가입 신청하기" : "가입 신청하기"}
+            </Button>
+          </div>
+        </section>
+      </article>
+    </PageContainer>
   );
 }

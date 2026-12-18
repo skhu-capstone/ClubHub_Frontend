@@ -39,7 +39,7 @@ export default function CoffeeChatAvatar({ userId, name, image, className = "" }
 
   return (
     <div
-      className={`flex shrink-0 items-center justify-center overflow-hidden rounded-full font-semibold ${className}`}
+      className={`flex aspect-square shrink-0 items-center justify-center overflow-hidden rounded-full text-base font-semibold ${className}`}
       style={{ background, color }}
     >
       <SafeImage

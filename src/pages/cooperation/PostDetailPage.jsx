@@ -1,6 +1,9 @@
 import { useState, useEffect } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
-import { ArrowLeft, Loader2, AlertCircle } from "lucide-react";
+import { ArrowLeft, Loader2, RefreshCw } from "lucide-react";
+import PageContainer from "../../components/common/PageContainer";
+import Button from "../../components/common/Button";
+import InlineNotice from "../../components/common/InlineNotice";
 import RecruitmentActions from "./RecruitmentActions";
 import SafeImage from "../../components/common/SafeImage";
 import { getContentImageUrl } from "../../utils/imageUtils";
@@ -15,110 +18,43 @@ function authHeader() {
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
-function getDdayClass(dday) {
-  const n = parseInt((dday ?? "D-99").replace("D-", ""));
-  if (n <= 7) return "bg-green-100 dark:bg-theme-success-bg text-green-700 dark:text-theme-success";
-  if (n <= 14) return "bg-cyan-100 dark:bg-theme-accent text-cyan-700 dark:text-theme-link";
-  return "bg-blue-100 dark:bg-theme-accent text-blue-700 dark:text-theme-link";
-}
-
-// ─── 공통 상세 레이아웃 (UI 동일) ────────────────────────────────────────────
-function DetailLayout({
-  dday,
-  clubLabel,
-  buttonColor,
-  fields,
-  title,
-  imageUrl,
-  onBack,
-  onContact,
-  contactDisabled,
-  isOwnPost,
-  actions,
-}) {
-  return (
-    <div className="min-h-screen bg-slate-100 dark:bg-theme-page flex flex-col">
-      <div className="w-full bg-slate-200 dark:bg-theme-raised flex items-center justify-between gap-3 px-3 sm:px-4 min-h-14 py-1">
-        <div className="flex items-center gap-2">
-          <button
-            onClick={onBack}
-            className="flex items-center justify-center w-11 h-11 rounded-full hover:bg-slate-300 dark:hover:bg-theme-hover transition-colors duration-150 cursor-pointer"
-            aria-label="뒤로가기"
-          >
-            <ArrowLeft size={18} strokeWidth={2} className="text-gray-600 dark:text-theme-secondary" />
-          </button>
-          <span
-            className={`text-xs font-bold px-3 py-1 rounded-full ${getDdayClass(
-              dday
-            )}`}
-          >
-            {dday}
-          </span>
+function DetailLayout({ dday, clubLabel, fields, title, imageUrl, onBack, onContact, contactDisabled, isOwnPost, actions }) {
+  return <PageContainer>
+    <Button variant="ghost" className="mb-6" onClick={onBack}><ArrowLeft className="h-5 w-5" aria-hidden="true" />뒤로가기</Button>
+    <article className="flex min-w-0 flex-col gap-6">
+      <header className="border-b border-theme-border pb-6">
+        <h1 className="ui-page-title break-keep">{title}</h1>
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <span className="text-sm leading-5 text-theme-secondary [overflow-wrap:anywhere]">{clubLabel}</span>
+          <span className="rounded-full bg-theme-accent px-3 py-1 text-xs font-semibold leading-5 text-theme-link tabular-nums">{dday || "마감일 미정"}</span>
         </div>
-        <span className="min-w-0 truncate text-sm font-medium text-gray-600 dark:text-theme-secondary pr-1">
-          {clubLabel}
-        </span>
+      </header>
+      {imageUrl && <SafeImage src={imageUrl} getSrc={getContentImageUrl} fallbackSrc="" alt="모집 이미지" className="block h-auto w-full rounded-lg"
+        fallback={<InlineNotice>모집 이미지를 불러오지 못했습니다.</InlineNotice>} />}
+      <dl className="flex flex-col gap-6">
+        {fields.map(({ label, value }) => <div key={label} className="min-w-0">
+          <dt className="text-sm font-semibold leading-5 text-theme-secondary">{label}</dt>
+          <dd className="mt-2 whitespace-pre-wrap text-base leading-7 text-theme-text [overflow-wrap:anywhere]">{value}</dd>
+        </div>)}
+      </dl>
+      {actions}
+      <div className="border-t border-theme-border pt-6">
+        <Button size="form" onClick={onContact} disabled={contactDisabled} className="w-full">문의하기</Button>
+        {isOwnPost && <p className="mt-3 text-center text-sm leading-5 text-theme-muted">본인이 작성한 게시물에는 문의할 수 없습니다.</p>}
       </div>
-
-      <main className="flex-1 flex items-start justify-center px-4 py-6 sm:px-6 sm:pt-12 sm:pb-8 lg:pt-16">
-        <div className="w-full max-w-xl bg-white dark:bg-theme-surface rounded-2xl shadow-sm dark:shadow-theme-shadow overflow-hidden">
-          <SafeImage src={imageUrl} getSrc={getContentImageUrl}
-            fallbackSrc="" alt="모집 이미지" className="w-full h-48 sm:h-75 object-cover" />
-
-          <div className="px-4 py-5 sm:px-6 sm:py-6 flex flex-col gap-4">
-            <h1 className="[overflow-wrap:anywhere] text-lg sm:text-xl font-bold text-gray-900 dark:text-theme-text leading-snug">
-              {title}
-            </h1>
-
-            <div className="flex flex-col gap-2">
-              {fields.map(({ label, value }) => (
-                <div key={label} className="flex flex-col gap-1 sm:flex-row sm:gap-4">
-                  <span className="text-sm text-gray-400 dark:text-theme-muted w-20 shrink-0">
-                    {label}
-                  </span>
-                  <span className="min-w-0 text-sm text-gray-800 dark:text-theme-text whitespace-pre-wrap break-words [overflow-wrap:anywhere]">{value}</span>
-                </div>
-              ))}
-            </div>
-
-            {actions}
-            <button
-              onClick={onContact}
-              disabled={contactDisabled}
-              className={`w-full mt-2 py-3 rounded-xl text-white text-sm font-semibold transition-opacity duration-150 hover:opacity-90 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 ${buttonColor}`}
-            >
-              문의하기
-            </button>
-            {isOwnPost && <p className="text-center text-xs text-gray-500 dark:text-theme-muted">본인이 작성한 게시물에는 문의할 수 없습니다.</p>}
-          </div>
-        </div>
-      </main>
-    </div>
-  );
+    </article>
+  </PageContainer>;
 }
 
-// ─── 로딩 / 에러 공통 ─────────────────────────────────────────────────────────
 function LoadingView() {
-  return (
-    <div className="min-h-screen bg-slate-100 dark:bg-theme-page flex items-center justify-center">
-      <Loader2 size={24} className="text-gray-300 dark:text-theme-muted animate-spin" />
-    </div>
-  );
+  return <PageContainer><div role="status" className="flex min-h-60 items-center justify-center gap-3 text-theme-secondary"><Loader2 className="h-5 w-5 motion-safe:animate-spin" aria-hidden="true" />모집글을 불러오는 중입니다.</div></PageContainer>;
 }
 
-function ErrorView({ message, onBack }) {
-  return (
-    <div className="min-h-screen bg-slate-100 dark:bg-theme-page flex flex-col items-center justify-center gap-3 px-4 text-center">
-      <AlertCircle size={24} className="text-red-300 dark:text-theme-danger" strokeWidth={1.5} />
-      <p className="text-sm text-gray-400 dark:text-theme-muted">{message}</p>
-      <button
-        onClick={onBack}
-        className="text-sm text-indigo-500 dark:text-theme-link hover:text-indigo-700 dark:hover:text-theme-link transition-colors cursor-pointer"
-      >
-        돌아가기
-      </button>
-    </div>
-  );
+function ErrorView({ message, onBack, onRetry }) {
+  return <PageContainer><InlineNotice type="error">{message}</InlineNotice><div className="mt-6 flex flex-wrap gap-3">
+    {onRetry && <Button onClick={onRetry}><RefreshCw className="h-5 w-5" aria-hidden="true" />다시 시도</Button>}
+    <Button variant="secondary" onClick={onBack}><ArrowLeft className="h-5 w-5" aria-hidden="true" />돌아가기</Button>
+  </div></PageContainer>;
 }
 
 // ─── 동아리 협업모집 상세 ─────────────────────────────────────────────────────
@@ -128,9 +64,11 @@ function ClubPostDetail({ id, onBack }) {
   const [post, setPost] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [retryCount, setRetryCount] = useState(0);
   const navigate = useNavigate();
 
   useEffect(() => {
+    const controller = new AbortController();
     (async () => {
       setLoading(true);
       setError("");
@@ -139,28 +77,33 @@ function ClubPostDetail({ id, onBack }) {
           `${API_BASE_URL}/api/club-collaborations/${id}`,
           {
             headers: { ...authHeader() },
+            signal: controller.signal,
           }
         );
+        if (controller.signal.aborted) return;
         if (res.status === 404) {
           setError("삭제된 게시글입니다.");
           return;
         }
         const data = await res.json();
-        if (data.success) {
+        if (controller.signal.aborted) return;
+        if (!res.ok) throw new Error("상세 조회 실패");
+        if (data.success && data.data) {
           setPost(data.data);
         } else {
           setError(data.message || "게시글을 찾을 수 없어요.");
         }
       } catch {
-        setError("네트워크 오류가 발생했습니다.");
+        if (!controller.signal.aborted) setError("게시글을 불러오지 못했습니다. 연결을 확인한 후 다시 시도해주세요.");
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       }
     })();
-  }, [id]);
+    return () => controller.abort();
+  }, [id, retryCount]);
 
   if (loading) return <LoadingView />;
-  if (error) return <ErrorView message={error} onBack={onBack} />;
+  if (error) return <ErrorView message={error} onBack={onBack} onRetry={() => { setLoading(true); setError(""); setRetryCount((count) => count + 1); }} />;
 
   const fields = [
     { label: "동아리:", value: post.clubName ?? "-" },
@@ -212,7 +155,6 @@ function ClubPostDetail({ id, onBack }) {
     <DetailLayout
       dday={post.ddayText ?? post.dDayText ?? "D-?"}
       clubLabel={post.clubName ?? ""}
-      buttonColor="bg-green-500 dark:bg-theme-success-action hover:bg-green-600 dark:hover:bg-theme-success-hover"
       fields={fields}
       title={post.title}
       imageUrl={post.imageUrl}
@@ -232,9 +174,11 @@ function ProjectPostDetail({ id, onBack }) {
   const [post, setPost] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [retryCount, setRetryCount] = useState(0);
   const navigate = useNavigate();
 
   useEffect(() => {
+    const controller = new AbortController();
     (async () => {
       setLoading(true);
       setError("");
@@ -243,28 +187,33 @@ function ProjectPostDetail({ id, onBack }) {
           `${API_BASE_URL}/api/project-recruitments/${id}`,
           {
             headers: { ...authHeader() },
+            signal: controller.signal,
           }
         );
+        if (controller.signal.aborted) return;
         if (res.status === 404) {
           setError("삭제된 게시글입니다.");
           return;
         }
         const data = await res.json();
-        if (data.success) {
+        if (controller.signal.aborted) return;
+        if (!res.ok) throw new Error("상세 조회 실패");
+        if (data.success && data.data) {
           setPost(data.data);
         } else {
           setError(data.message || "게시글을 찾을 수 없어요.");
         }
       } catch {
-        setError("네트워크 오류가 발생했습니다.");
+        if (!controller.signal.aborted) setError("게시글을 불러오지 못했습니다. 연결을 확인한 후 다시 시도해주세요.");
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       }
     })();
-  }, [id]);
+    return () => controller.abort();
+  }, [id, retryCount]);
 
   if (loading) return <LoadingView />;
-  if (error) return <ErrorView message={error} onBack={onBack} />;
+  if (error) return <ErrorView message={error} onBack={onBack} onRetry={() => { setLoading(true); setError(""); setRetryCount((count) => count + 1); }} />;
 
   const fields = [
     { label: "작성자:", value: post.writerName ?? "-" },
@@ -309,7 +258,6 @@ function ProjectPostDetail({ id, onBack }) {
     <DetailLayout
       dday={post.dDay ?? "D-?"}
       clubLabel={post.writerStack ?? ""}
-      buttonColor="bg-indigo-600 hover:bg-indigo-700"
       fields={fields}
       title={post.title}
       imageUrl={post.imageUrl}
@@ -339,6 +287,6 @@ export default function PostDetailPage() {
     return <ProjectPostDetail key={id} id={id} onBack={handleBack} />;
 
   return (
-    <div className="p-8 text-center text-gray-400 dark:text-theme-muted">잘못된 접근입니다.</div>
+    <ErrorView message="잘못된 접근입니다." onBack={handleBack} />
   );
 }

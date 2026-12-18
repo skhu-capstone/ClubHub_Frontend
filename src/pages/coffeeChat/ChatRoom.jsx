@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { Send, Coffee, Loader2, AlertCircle, ArrowLeft } from "lucide-react";
 import { useChatSocket } from "../../hooks/useChatSocket";
+import Button from "../../components/common/Button";
 import CoffeeChatAvatar from "../../components/common/CoffeeChatAvatar";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || "";
@@ -40,11 +41,11 @@ function isSameDay(a, b) {
 function DateDivider({ iso }) {
   return (
     <div className="flex items-center gap-3 my-4 px-4">
-      <div className="flex-1 h-px bg-gray-100 dark:bg-theme-subtle" />
-      <span className="text-xs text-gray-400 dark:text-theme-muted shrink-0">
+      <div className="flex-1 h-px bg-theme-subtle" />
+      <span className="text-xs text-theme-muted shrink-0">
         {formatDateDivider(iso)}
       </span>
-      <div className="flex-1 h-px bg-gray-100 dark:bg-theme-subtle" />
+      <div className="flex-1 h-px bg-theme-subtle" />
     </div>
   );
 }
@@ -55,12 +56,12 @@ function MessageBubble({ msg, isMine, showAvatar, senderName, room }) {
   if (isMine) {
     return (
       <div className="flex justify-end items-end gap-1.5 mb-1 px-4">
-        <span className="shrink-0 text-xs text-gray-300 dark:text-theme-muted self-end mb-0.5">
+        <span className="shrink-0 text-xs text-theme-muted self-end mb-0.5">
           {formatMessageTime(msg.createdAt)}
         </span>
         <div
-          className="min-w-0 max-w-[75%] whitespace-pre-wrap [overflow-wrap:anywhere] sm:max-w-[60%] px-3.5 py-2.5 rounded-2xl rounded-br-sm text-sm text-white leading-relaxed"
-          style={{ background: "var(--theme-chat-bubble)" }}
+          className="min-w-0 max-w-[75%] whitespace-pre-wrap [overflow-wrap:anywhere] sm:max-w-[60%] px-3.5 py-2.5 rounded-lg text-base text-theme-on-action leading-6"
+          style={{ background: "var(--theme-primary)" }}
         >
           {msg.content}
         </div>
@@ -83,13 +84,13 @@ function MessageBubble({ msg, isMine, showAvatar, senderName, room }) {
       </div>
       <div className="min-w-0 max-w-[75%] whitespace-pre-wrap [overflow-wrap:anywhere] sm:max-w-[60%]">
         {showAvatar && (
-          <p className="text-xs text-gray-400 dark:text-theme-muted mb-1 ml-0.5">{senderName}</p>
+          <p className="text-xs text-theme-muted mb-1 ml-0.5">{senderName}</p>
         )}
-        <div className="bg-gray-100 dark:bg-theme-subtle px-3.5 py-2.5 rounded-2xl rounded-bl-sm text-sm text-gray-800 dark:text-theme-text leading-relaxed">
+        <div className="bg-theme-subtle px-3.5 py-2.5 rounded-lg text-base text-theme-text leading-6">
           {msg.content}
         </div>
       </div>
-      <span className="shrink-0 text-xs text-gray-300 dark:text-theme-muted self-end mb-0.5">
+      <span className="shrink-0 text-xs text-theme-muted self-end mb-0.5">
         {formatMessageTime(msg.createdAt)}
       </span>
     </div>
@@ -104,10 +105,10 @@ function EmptyState() {
         <Coffee size={28} strokeWidth={1.5} className="text-amber-400 dark:text-theme-warning" />
       </div>
       <div>
-        <p className="text-sm font-medium text-gray-600 dark:text-theme-secondary mb-1">
+        <p className="text-sm font-medium text-theme-secondary mb-1">
           대화를 선택해보세요
         </p>
-        <p className="text-xs text-gray-400 dark:text-theme-muted">
+        <p className="text-xs text-theme-muted">
           왼쪽 목록에서 대화를 클릭하면 <br />
           채팅창이 열립니다
         </p>
@@ -124,6 +125,7 @@ export default function ChatRoom({ room, onMessage, onBack }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [sending, setSending] = useState(false);
+  const [failedMessage, setFailedMessage] = useState(null);
 
   const bottomRef = useRef(null);
   const inputRef = useRef(null);
@@ -249,8 +251,8 @@ export default function ChatRoom({ room, onMessage, onBack }) {
   }, [room?.chatRoomId]);
 
   // ── 메시지 전송 ─────────────────────────────────────────────────────────
-  const handleSend = async () => {
-    const content = input.trim();
+  const handleSend = async (retryContent) => {
+    const content = typeof retryContent === "string" ? retryContent : input.trim();
     if (!content || sending) return;
     shouldFollowMessagesRef.current = true;
 
@@ -265,7 +267,8 @@ export default function ChatRoom({ room, onMessage, onBack }) {
       _optimistic: true,
     };
     setMessages((prev) => [...prev, optimistic]);
-    setInput("");
+    setInput((current) => current.trim() === content ? "" : current);
+    if (typeof retryContent === "string") setFailedMessage(null);
     setSending(true);
 
     // STOMP로 전송 시도
@@ -307,7 +310,7 @@ export default function ChatRoom({ room, onMessage, onBack }) {
         setMessages((prev) =>
           prev.filter((m) => m.chatMessageId !== optimistic.chatMessageId),
         );
-        setInput(content); // 입력값 복원
+        setFailedMessage({ roomId: room.chatRoomId, content });
       }
     }
 
@@ -325,23 +328,23 @@ export default function ChatRoom({ room, onMessage, onBack }) {
   // ── 렌더 ────────────────────────────────────────────────────────────────
   if (!room) {
     return (
-      <div className="flex-1 flex flex-col bg-gray-50 dark:bg-theme-subtle">
+      <div className="flex-1 flex flex-col bg-theme-page">
         <EmptyState />
       </div>
     );
   }
 
   return (
-    <div className="min-w-0 flex-1 flex flex-col bg-white dark:bg-theme-surface min-h-0">
+    <div className="min-w-0 flex-1 flex flex-col bg-theme-surface min-h-0">
       {/* 채팅방 헤더 */}
-      <div className="flex items-center gap-2 px-3 py-3 sm:px-5 sm:py-4 border-b border-gray-100 dark:border-theme-border shrink-0 bg-white dark:bg-theme-surface">
-        <button type="button" onClick={onBack} aria-label="채팅 목록으로 돌아가기" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full hover:bg-gray-100 dark:hover:bg-theme-hover md:hidden">
+      <div className="flex items-center gap-2 px-3 py-3 sm:px-5 sm:py-4 border-b border-theme-border shrink-0 bg-theme-surface">
+        <button type="button" onClick={onBack} aria-label="채팅 목록으로 돌아가기" className="ui-button ui-button-ghost ui-button-icon md:hidden">
           <ArrowLeft size={20} />
         </button>
         <button
           type="button"
           onClick={() => navigate(`/coffee-chat/profile/${room.targetUserId}`)}
-          className="flex min-w-0 items-center gap-3 rounded-lg text-left cursor-pointer hover:bg-gray-50 dark:hover:bg-theme-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 dark:focus-visible:ring-theme-focus focus-visible:ring-offset-2 dark:ring-offset-theme-surface"
+          className="flex min-h-11 min-w-0 items-center gap-3 rounded-lg text-left text-theme-text hover:bg-theme-hover"
           aria-label={`${room.targetUserName}님의 커피챗 프로필 보기`}
         >
           <CoffeeChatAvatar
@@ -351,10 +354,10 @@ export default function ChatRoom({ room, onMessage, onBack }) {
             className="h-9 w-9 text-sm"
           />
           <div className="min-w-0">
-            <p className="truncate text-sm font-semibold text-gray-900 dark:text-theme-text">
+            <p className="truncate text-sm font-semibold text-theme-text">
               {room.targetUserName}
             </p>
-            <p className="text-xs text-gray-400 dark:text-theme-muted">커피챗</p>
+            <p className="text-xs text-theme-muted">커피챗</p>
           </div>
         </button>
       </div>
@@ -369,22 +372,22 @@ export default function ChatRoom({ room, onMessage, onBack }) {
         className="min-h-0 flex-1 overflow-y-auto py-4"
       >
         {loading && (
-          <div className="flex items-center justify-center py-12">
-            <Loader2 size={20} className="text-gray-300 dark:text-theme-muted animate-spin" />
+          <div role="status" aria-label="메시지를 불러오는 중입니다" className="flex items-center justify-center py-12">
+            <Loader2 size={20} className="text-theme-muted motion-safe:animate-spin" />
           </div>
         )}
 
         {error && !loading && (
-          <div className="flex items-center justify-center gap-2 py-12">
+          <div role="alert" className="flex items-center justify-center gap-2 py-12">
             <AlertCircle size={16} className="text-red-300 dark:text-theme-danger" />
-            <p className="text-sm text-gray-400 dark:text-theme-muted">{error}</p>
+            <p className="text-sm text-theme-muted">{error}</p>
           </div>
         )}
 
         {!loading && !error && messages.length === 0 && (
           <div className="flex flex-col items-center justify-center py-12 gap-2">
-            <p className="text-sm text-gray-400 dark:text-theme-muted">아직 대화 내용이 없어요</p>
-            <p className="text-xs text-gray-300 dark:text-theme-muted">먼저 인사해보세요 👋</p>
+            <p className="text-sm text-theme-muted">아직 대화 내용이 없어요</p>
+            <p className="text-xs text-theme-muted">먼저 인사해보세요 👋</p>
           </div>
         )}
 
@@ -418,8 +421,18 @@ export default function ChatRoom({ room, onMessage, onBack }) {
       </div>
 
       {/* 입력창 */}
-      <div className="px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-4 border-t border-gray-100 dark:border-theme-border shrink-0 bg-white dark:bg-theme-surface">
-        <div className="flex items-end gap-2 bg-gray-50 dark:bg-theme-subtle rounded-2xl px-4 py-2.5">
+      <div className="px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-4 border-t border-theme-border shrink-0 bg-theme-surface">
+        {failedMessage?.roomId === room.chatRoomId && (
+          <div className="ui-notice ui-notice-error mb-3 block" role="alert">
+            <p>메시지를 보내지 못했습니다. 연결을 확인한 후 다시 시도해주세요.</p>
+            <p className="mt-1 whitespace-pre-wrap [overflow-wrap:anywhere]">{failedMessage.content}</p>
+            <button type="button" onClick={() => handleSend(failedMessage.content)} disabled={sending}
+              className="ui-button ui-button-secondary mt-3">
+              다시 보내기
+            </button>
+          </div>
+        )}
+        <div className="flex min-w-0 items-end gap-3">
           <textarea
             ref={inputRef}
             value={input}
@@ -434,31 +447,16 @@ export default function ChatRoom({ room, onMessage, onBack }) {
             }}
             onKeyDown={handleKeyDown}
             placeholder="메시지를 입력하세요..."
+            aria-label="메시지"
             rows={1}
-            className="min-w-0 flex-1 text-base sm:text-sm text-gray-800 dark:text-theme-text placeholder-gray-400 dark:placeholder:text-theme-muted outline-none bg-transparent resize-none leading-relaxed"
-            style={{ minHeight: "24px", maxHeight: "120px" }}
+            className="ui-input min-w-0 flex-1 resize-none"
+            style={{ minHeight: "44px", maxHeight: "120px" }}
           />
-          <button
-            aria-label="메시지 보내기"
-            onClick={handleSend}
-            disabled={!input.trim() || sending}
-            className="shrink-0 w-11 h-11 sm:w-8 sm:h-8 rounded-full flex items-center justify-center transition-colors duration-150 disabled:opacity-30"
-            style={{
-              background: input.trim() && !sending ? "var(--theme-chat-bubble)" : "var(--theme-chat-disabled)",
-            }}
-          >
-            {sending ? (
-              <Loader2 size={14} className="text-white animate-spin" />
-            ) : (
-              <Send
-                size={14}
-                strokeWidth={2}
-                className={input.trim() ? "text-white" : "text-gray-400 dark:text-theme-muted"}
-              />
-            )}
-          </button>
+          <Button size="icon" aria-label="메시지 보내기" title="메시지 보내기" onClick={handleSend} disabled={!input.trim() || sending} pending={sending}>
+            {!sending && <Send className="h-5 w-5" aria-hidden="true" />}
+          </Button>
         </div>
-        <p className="hidden sm:block text-xs text-gray-300 dark:text-theme-muted mt-1.5 ml-1">
+        <p className="hidden sm:block text-xs text-theme-muted mt-1.5 ml-1">
           Enter로 전송 · Shift+Enter 줄바꿈
         </p>
       </div>
