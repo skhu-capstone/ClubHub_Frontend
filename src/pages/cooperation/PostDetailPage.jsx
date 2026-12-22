@@ -5,8 +5,7 @@ import PageContainer from "../../components/common/PageContainer";
 import Button from "../../components/common/Button";
 import InlineNotice from "../../components/common/InlineNotice";
 import RecruitmentActions from "./RecruitmentActions";
-import SafeImage from "../../components/common/SafeImage";
-import { getContentImageUrl } from "../../utils/imageUtils";
+import RecruitmentDetail from "./RecruitmentDetail";
 import { useAuth } from "../../context/AuthContext";
 import { isOwnRecruitment } from "../../utils/recruitmentOwnership";
 import { trackEvent } from "../../utils/analytics";
@@ -16,34 +15,6 @@ const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 function authHeader() {
   const token = localStorage.getItem("accessToken");
   return token ? { Authorization: `Bearer ${token}` } : {};
-}
-
-function DetailLayout({ dday, clubLabel, fields, title, imageUrl, onBack, onContact, contactDisabled, isOwnPost, actions }) {
-  return <PageContainer>
-    <Button variant="ghost" className="mb-6" onClick={onBack}><ArrowLeft className="h-5 w-5" aria-hidden="true" />뒤로가기</Button>
-    <article className="flex min-w-0 flex-col gap-6">
-      <header className="border-b border-theme-border pb-6">
-        <h1 className="ui-page-title break-keep">{title}</h1>
-        <div className="mt-4 flex flex-wrap items-center gap-3">
-          <span className="text-sm leading-5 text-theme-secondary [overflow-wrap:anywhere]">{clubLabel}</span>
-          <span className="rounded-full bg-theme-accent px-3 py-1 text-xs font-semibold leading-5 text-theme-link tabular-nums">{dday || "마감일 미정"}</span>
-        </div>
-      </header>
-      {imageUrl && <SafeImage src={imageUrl} getSrc={getContentImageUrl} fallbackSrc="" alt="모집 이미지" className="block h-auto w-full rounded-lg"
-        fallback={<InlineNotice>모집 이미지를 불러오지 못했습니다.</InlineNotice>} />}
-      <dl className="flex flex-col gap-6">
-        {fields.map(({ label, value }) => <div key={label} className="min-w-0">
-          <dt className="text-sm font-semibold leading-5 text-theme-secondary">{label}</dt>
-          <dd className="mt-2 whitespace-pre-wrap text-base leading-7 text-theme-text [overflow-wrap:anywhere]">{value}</dd>
-        </div>)}
-      </dl>
-      {actions}
-      <div className="border-t border-theme-border pt-6">
-        <Button size="form" onClick={onContact} disabled={contactDisabled} className="w-full">문의하기</Button>
-        {isOwnPost && <p className="mt-3 text-center text-sm leading-5 text-theme-muted">본인이 작성한 게시물에는 문의할 수 없습니다.</p>}
-      </div>
-    </article>
-  </PageContainer>;
 }
 
 function LoadingView() {
@@ -105,16 +76,7 @@ function ClubPostDetail({ id, onBack }) {
   if (loading) return <LoadingView />;
   if (error) return <ErrorView message={error} onBack={onBack} onRetry={() => { setLoading(true); setError(""); setRetryCount((count) => count + 1); }} />;
 
-  const fields = [
-    { label: "동아리:", value: post.clubName ?? "-" },
-    { label: "대회명:", value: post.contestName ?? "-" },
-    { label: "대회날짜:", value: post.contestDate ?? "미정" },
-    { label: "내용:", value: post.content ?? "-" },
-    { label: "마감일:", value: post.deadline ?? "-" },
-    { label: "작성자:", value: post.writerName ?? "-" },
-  ];
-
-  const isOwnPost = isOwnRecruitment(post, user);
+const isOwnPost = isOwnRecruitment(post, user);
 
   // 문의하기 → 커피챗으로 연결
   async function handleContact() {
@@ -152,12 +114,9 @@ function ClubPostDetail({ id, onBack }) {
   }
 
   return (
-    <DetailLayout
-      dday={post.ddayText ?? post.dDayText ?? "D-?"}
-      clubLabel={post.clubName ?? ""}
-      fields={fields}
-      title={post.title}
-      imageUrl={post.imageUrl}
+    <RecruitmentDetail
+      type="club"
+      post={post}
       onBack={onBack}
       onContact={handleContact}
       contactDisabled={authLoading || isOwnPost}
@@ -215,15 +174,7 @@ function ProjectPostDetail({ id, onBack }) {
   if (loading) return <LoadingView />;
   if (error) return <ErrorView message={error} onBack={onBack} onRetry={() => { setLoading(true); setError(""); setRetryCount((count) => count + 1); }} />;
 
-  const fields = [
-    { label: "작성자:", value: post.writerName ?? "-" },
-    { label: "작성자 분야:", value: post.writerStack ?? "-" },
-    { label: "모집 구성:", value: post.positions ?? "-" },
-    { label: "내용:", value: post.content ?? "-" },
-    { label: "마감일:", value: post.deadline ?? "-" },
-  ];
-
-  const isOwnPost = isOwnRecruitment(post, user);
+const isOwnPost = isOwnRecruitment(post, user);
 
   // 문의하기 → writerId로 커피챗 생성 후 이동
   async function handleContact() {
@@ -255,12 +206,9 @@ function ProjectPostDetail({ id, onBack }) {
   }
 
   return (
-    <DetailLayout
-      dday={post.dDay ?? "D-?"}
-      clubLabel={post.writerStack ?? ""}
-      fields={fields}
-      title={post.title}
-      imageUrl={post.imageUrl}
+    <RecruitmentDetail
+      type="project"
+      post={post}
       onBack={onBack}
       onContact={handleContact}
       contactDisabled={authLoading || isOwnPost}

@@ -245,7 +245,8 @@
 
   .theme-toggle-thumb {
     position: absolute;
-    top: 7px;
+    inset-block: 0;
+    margin-block: auto;
     left: 4px;
     display: flex;
     align-items: center;

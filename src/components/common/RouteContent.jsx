@@ -13,5 +13,15 @@ export default function RouteContent({ children }) {
     }
   }, [pathname]);
 
-  return <div id="main-content" ref={contentRef} tabIndex={-1} aria-label="본문">{children}</div>;
+  return (
+    <div
+      id="main-content"
+      ref={contentRef}
+      tabIndex={-1}
+      aria-label="본문"
+      className="flow-root min-h-[calc(100dvh-64px)] bg-theme-page lg:min-h-[calc(100dvh-72px)]"
+    >
+      {children}
+    </div>
+  );
 }

@@ -205,8 +205,8 @@ export default function ClubMainPage() {
 
   if (!isAuthenticated) {
     return (
-      <main className="flex min-h-[70vh] items-center justify-center bg-slate-50 px-4 dark:bg-theme-page sm:px-6">
-        <section className="flex w-full max-w-xl flex-col items-start gap-6 py-10">
+      <main className="flex justify-center bg-slate-50 px-4 pt-4 dark:bg-theme-page sm:px-6">
+        <section className="flex w-full max-w-xl flex-col items-start gap-6 pb-10">
           <div>
             <h1 className="ui-page-title">
               로그인이 필요합니다.

@@ -211,7 +211,7 @@ export default function Header() {
         )}
 
         <div className="hidden justify-end pr-2 lg:flex" ref={navMenuRef}>
-          <div className="rounded-control bg-theme-surface p-1">
+          <div className="rounded-control bg-theme-surface p-1.5">
             <nav aria-label="주 메뉴" className="flex items-center gap-1">
               {NAV_ITEMS.map((item, index) => {
                 const { label, icon: Icon, href, children } = item;
@@ -231,7 +231,7 @@ export default function Header() {
                         aria-controls={`header-desktop-menu-${index}`}
                         style={{ color: isActive ? "var(--theme-nav-active)" : "var(--theme-nav-text)" }}
                         className={[
-                          "flex min-h-11 cursor-pointer items-center gap-2 rounded-control px-3 py-2 text-sm whitespace-nowrap transition-colors duration-150",
+                          "flex min-h-11 cursor-pointer items-center gap-2 rounded-control px-4 py-2 text-sm whitespace-nowrap transition-colors duration-150",
                           isActive
                             ? "bg-theme-accent font-semibold"
                             : "font-normal hover:bg-theme-hover",
@@ -293,7 +293,7 @@ export default function Header() {
                     aria-current={isActive ? "page" : undefined}
                     style={{ color: isActive ? "var(--theme-nav-active)" : "var(--theme-nav-text)" }}
                     className={[
-                      "flex min-h-11 cursor-pointer items-center gap-2 rounded-control px-3 py-2 text-sm whitespace-nowrap transition-colors duration-150",
+                      "flex min-h-11 cursor-pointer items-center gap-2 rounded-control px-4 py-2 text-sm whitespace-nowrap transition-colors duration-150",
                       isActive
                         ? "bg-theme-accent font-semibold"
                         : "font-normal hover:bg-theme-hover",
@@ -315,7 +315,7 @@ export default function Header() {
 
         <div className="col-start-3 flex items-center justify-self-end gap-2">
           {isLoggedIn && user.isVerified && <NotificationBell key={user.userId ?? user.id} userId={user.userId ?? user.id} onOpen={() => handleNavClick("/notifications")} />}
-          <div className="hidden lg:block">
+          <div className="hidden lg:flex">
             <ThemeSwitcher />
           </div>
           <button
@@ -333,11 +333,11 @@ export default function Header() {
             )}
           </button>
 
-          <div className="relative" ref={profileRef}>
+          <div className="relative flex items-center" ref={profileRef}>
             <button
               type="button"
               onClick={() => setProfileOpen((prev) => !prev)}
-              className="ui-header-control overflow-hidden"
+              className="ui-header-control overflow-hidden border-current/30"
               aria-label="프로필" title="프로필"
               aria-expanded={profileOpen} aria-controls="header-profile-panel"
             >
@@ -357,7 +357,7 @@ export default function Header() {
             </button>
 
             {profileOpen && (
-              <div id="header-profile-panel" className="ui-menu absolute right-0 z-30 mt-2 w-60 max-w-[calc(100vw-32px)] overflow-hidden">
+              <div id="header-profile-panel" className="ui-menu absolute top-full right-0 z-30 mt-2 w-60 max-w-[calc(100vw-32px)] overflow-hidden">
                 {isLoggedIn ? (
                   <>
                     <div className="border-b border-gray-100 dark:border-theme-border px-4 py-3">

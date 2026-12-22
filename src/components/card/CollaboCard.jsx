@@ -13,8 +13,8 @@ export default function CollaboCard({ id, type = "club", title = "제목", autho
         <h3 className="browse-card-title line-clamp-2 min-w-0 flex-1 [overflow-wrap:anywhere]">{title}</h3>
         <ArrowUpRight className="mt-1 h-4 w-4 shrink-0 text-theme-link" aria-hidden="true" />
       </div>
-      {author && <p className="text-sm leading-5 text-theme-muted [overflow-wrap:anywhere]">{author}</p>}
-      {contestName && <p className="text-sm leading-5 text-theme-secondary [overflow-wrap:anywhere]">{contestName}</p>}
+      {author && <p className="line-clamp-1 text-sm leading-5 text-theme-muted [overflow-wrap:anywhere]">{author}</p>}
+      {contestName && <p className="line-clamp-1 text-sm leading-5 text-theme-secondary [overflow-wrap:anywhere]">{contestName}</p>}
       <p className="line-clamp-2 text-base leading-6 text-theme-secondary [overflow-wrap:anywhere]">{content}</p>
       <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-theme-border pt-3">
         <span className="text-xs leading-5 text-theme-muted tabular-nums">{deadline ? `마감: ${deadline}` : ""}</span>

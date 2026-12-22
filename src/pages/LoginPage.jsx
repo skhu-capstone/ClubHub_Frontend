@@ -72,7 +72,7 @@ export default function LoginPage() {
   });
 
   return (
-    <PageContainer width="auth">
+    <PageContainer width="auth" className="pt-4!">
       <section className="flex min-w-0 flex-col gap-6" aria-labelledby="login-title">
         <Link to="/" className="ui-button ui-button-ghost w-fit"><ArrowLeft className="h-4 w-4" aria-hidden="true" />홈으로</Link>
         <ThemeLogo alt="클럽허브" className="theme-logo h-14 w-auto self-start sm:h-16" />

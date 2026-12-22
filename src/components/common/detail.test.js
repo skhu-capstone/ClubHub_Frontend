@@ -6,7 +6,7 @@ import { createElement as h } from "react";
 import { renderToStaticMarkup as render } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";
 
-let server, carousel, modal, profile, feedback, routeContent, recruitmentError, clubCreation;
+let server, carousel, modal, profile, feedback, routeContent, recruitmentError, clubCreation, recruitment;
 before(async () => {
   server = await createServer({
     server: { middlewareMode: true, hmr: false, ws: false }, appType: "custom",
@@ -16,6 +16,7 @@ before(async () => {
       if (id.endsWith("/pages/club/ClubPostDetail.jsx")) return `${code}\nexport { ImageCarousel };`;
       if (id.endsWith("/pages/cooperation/CooperationPage.jsx")) return `${code}\nexport { CreateProjectModal };`;
       if (id.endsWith("/pages/cooperation/PostDetailPage.jsx")) return `${code}\nexport { ErrorView };`;
+      if (id.endsWith("/pages/cooperation/RecruitmentDetail.jsx")) return `${code}\nexport { deadlineBadge };`;
       if (id.endsWith("/pages/club/ClubCreationPage.jsx")) return `${code}\nexport { ClubCreationForm };`;
     } }],
   });
@@ -25,9 +26,31 @@ before(async () => {
   feedback = (await server.ssrLoadModule("/src/components/common/FormFeedback.jsx")).default;
   routeContent = (await server.ssrLoadModule("/src/components/common/RouteContent.jsx")).default;
   recruitmentError = (await server.ssrLoadModule("/src/pages/cooperation/PostDetailPage.jsx")).ErrorView;
+  recruitment = await server.ssrLoadModule("/src/pages/cooperation/RecruitmentDetail.jsx");
   clubCreation = (await server.ssrLoadModule("/src/pages/club/ClubCreationPage.jsx")).ClubCreationForm;
 });
 after(async () => { await server?.close(); });
+
+test("recruitment badges change at midnight in Seoul", () => {
+  const badge = deadline => recruitment.deadlineBadge({ deadline }, new Date("2026-12-21T15:00:00Z"));
+  assert.equal(badge("2026-12-21").label, "모집 마감");
+  assert.equal(badge("2026-12-22").label, "오늘 마감");
+  assert.match(badge("2026-12-25").color, /warning/);
+  assert.match(badge("2026-12-26").color, /accent/);
+  assert.equal(badge(null).label, "마감일 미정");
+});
+
+test("both recruitment types show their own summary before the description", () => {
+  const post = { title: "제목", clubName: "개발부", writerName: "김민수", writerStack: "서버",
+    positions: "디자인 1명", contestName: "공모전", content: "상세 설명" };
+  const club = render(h(recruitment.default, { type: "club", post }));
+  const project = render(h(recruitment.default, { type: "project", post, isOwnPost: true, contactDisabled: true }));
+  assert.match(club, /개발부 · 김민수.*공모전.*협업 상세 내용.*상세 설명/s);
+  assert.doesNotMatch(club, /모집 구성/);
+  assert.match(project, /김민수 · 서버.*디자인 1명.*프로젝트 소개.*상세 설명/s);
+  assert.doesNotMatch(project, /대회명/);
+  assert.match(project, /disabled=.*문의하기/s);
+});
 
 test("five attachments start on the first image, retain natural ratio and expose every selector", () => {
   const images = Array.from({ length: 5 }, (_, i) => `https://example.test/${i + 1}.png`);

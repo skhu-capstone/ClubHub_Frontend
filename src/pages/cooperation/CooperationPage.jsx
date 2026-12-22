@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback, useRef, useSyncExternalStore } from "react";
 import AccessibleDialog from "../../components/common/AccessibleDialog";
 import EditInputLabel from "../../components/card/EditInputLabel";
 import FormFeedback from "../../components/common/FormFeedback";
@@ -321,7 +321,24 @@ function CreateProjectModal({ onClose: closeModal, onSuccess }) {
 }
 
 // ─── 메인 ─────────────────────────────────────────────────────────────────────
+const tablet = globalThis.matchMedia?.("(min-width: 48rem)");
+const desktop = globalThis.matchMedia?.("(min-width: 64rem)");
+
+function subscribeToWidth(update) {
+  tablet?.addEventListener("change", update);
+  desktop?.addEventListener("change", update);
+  return () => {
+    tablet?.removeEventListener("change", update);
+    desktop?.removeEventListener("change", update);
+  };
+}
+
+function getPageSize() {
+  return desktop?.matches ? 6 : tablet?.matches ? 4 : 2;
+}
+
 export default function CooperationPage() {
+  const pageSize = useSyncExternalStore(subscribeToWidth, getPageSize, () => 6);
   const location = useLocation();
   const [tab, setTab] = useState(location.state?.tab === "project" ? "project" : "club");
   const [searchInput, setSearchInput] = useState("");
@@ -354,7 +371,7 @@ export default function CooperationPage() {
     setLoading(true);
     setError("");
     try {
-      const params = new URLSearchParams({ page, size: 20 });
+      const params = new URLSearchParams({ page, size: pageSize });
       if (keyword) params.set("keyword", keyword);
       const res = await fetch(`${API_BASE_URL}/api/${club ? "club-collaborations" : "project-recruitments"}?${params}`, { headers: authHeader() });
       const data = await res.json();
@@ -366,7 +383,7 @@ export default function CooperationPage() {
       const total = Number.isInteger(result.totalPages) && result.totalPages >= 0 ? result.totalPages : null;
       const next = total !== null ? page + 1 < total
         : typeof result.last === "boolean" ? !result.last
-        : result.content.length >= 20;
+        : result.content.length >= pageSize;
       setPosts(result.content);
       setPaging((previous) => ({ ...previous, [type]: { page, next, total } }));
     } catch (error) {
@@ -374,22 +391,27 @@ export default function CooperationPage() {
     } finally {
       if (request === requests.current[type]) setLoading(false);
     }
-  }, []);
+  }, [pageSize]);
 
   const fetchClubPosts = useCallback((keyword = "", page = 0) => fetchPosts("club", keyword, page), [fetchPosts]);
   const fetchProjectPosts = useCallback((keyword = "", page = 0) => fetchPosts("project", keyword, page), [fetchPosts]);
 
   useEffect(() => {
     const counters = requests.current;
-    fetchPosts(tab);
+    fetchPosts(tab, search);
     return () => { counters[tab] += 1; };
-  }, [tab, fetchPosts]);
+  }, [tab, search, fetchPosts]);
 
   function handleSearch() {
     if (searchInput.trim()) trackEvent("recruitment_search", { recruitment_type: tab });
-    setSearch(searchInput);
-    if (isClub) fetchClubPosts(searchInput);
-    else fetchProjectPosts(searchInput);
+    if (search === searchInput) fetchPosts(tab, search);
+    else setSearch(searchInput);
+  }
+
+  function resetSearch() {
+    setSearchInput("");
+    if (search) setSearch("");
+    else fetchPosts(tab);
   }
 
   function handleTabChange(newTab) {
@@ -435,16 +457,16 @@ export default function CooperationPage() {
         </div>
         <SearchField className="mb-6 w-full sm:max-w-lg" value={searchInput} onChange={setSearchInput} onSubmit={handleSearch}
           label="모집글 검색" pending={loading} canReset={Boolean(searchInput || search)}
-          onReset={() => { setSearchInput(""); setSearch(""); fetchPosts(tab, ""); }} />
+          onReset={resetSearch} />
         <section id="recruitment-results" role="tabpanel" aria-labelledby={`recruitment-tab-${tab}`} tabIndex={0} aria-busy={loading} className="min-w-0">
-          {loading && posts.length > 0 && <p role="status" className="mb-4 text-sm text-theme-muted">최신 목록을 불러오는 중입니다. 이전 결과를 표시합니다.</p>}
+          {loading && posts.length > 0 && <p role="status" className="sr-only">최신 목록을 불러오는 중입니다. 이전 결과를 표시합니다.</p>}
           {error && posts.length > 0 && <InlineNotice type="error" className="mb-6"><p>{error} 이전 결과를 표시합니다.</p><Button variant="secondary" className="mt-3" onClick={() => fetchPosts(tab, search, paging[tab].page)}>다시 시도</Button></InlineNotice>}
-          {loading && posts.length === 0 ? <BrowseState loading count={6} title="모집글을 불러오는 중입니다." />
+          {loading && posts.length === 0 ? <BrowseState loading count={pageSize} title="모집글을 불러오는 중입니다." />
             : error && posts.length === 0 ? <BrowseState error={error} onRetry={() => fetchPosts(tab, search, paging[tab].page)} />
             : posts.length === 0 ? <BrowseState title={search ? "검색 결과가 없습니다." : "모집글이 없습니다."}
-              action={search ? <Button variant="ghost" onClick={() => { setSearchInput(""); setSearch(""); fetchPosts(tab, ""); }}>검색 초기화</Button> : undefined} />
-            : <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-6 lg:grid-cols-3">
-              {posts.map((post) => <CollaboCard key={isClub ? post.collabId : post.projectRecruitmentId} type={tab}
+              action={search ? <Button variant="ghost" onClick={resetSearch}>검색 초기화</Button> : undefined} />
+            : <div className="grid grid-cols-1 grid-rows-[repeat(2,minmax(22.5rem,auto))] gap-4 md:grid-cols-2 md:gap-6 lg:grid-cols-3">
+              {posts.slice(0, pageSize).map((post) => <CollaboCard key={isClub ? post.collabId : post.projectRecruitmentId} type={tab}
                 id={isClub ? post.collabId : post.projectRecruitmentId}
                 title={post.title} author={isClub ? post.clubName : post.writerName} content={post.content}
                 deadline={post.deadline} dDay={isClub ? post.dDayText : post.dDay} contestName={isClub ? post.contestName : undefined} actionLabel={isClub ? undefined : "지원하기"} />)}
