@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, ExternalLink, LoaderCircle, MessageCircle, RefreshCw } from "lucide-react";
+import { ExternalLink, LoaderCircle, MessageCircle, RefreshCw } from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
 import PageContainer from "../../components/common/PageContainer";
 import Button from "../../components/common/Button";
@@ -107,8 +107,6 @@ export default function CoffeeChatProfilePage() {
       <StatusView
         title="잘못된 프로필 주소입니다."
         message="커피챗 사용자 목록에서 프로필을 다시 선택해주세요."
-        actionLabel="목록으로 돌아가기"
-        onAction={() => navigate("/coffee-chat/user-list")}
       />
     );
   }
@@ -128,8 +126,8 @@ export default function CoffeeChatProfilePage() {
       <StatusView
         title={message}
         message={status === 403 || status === 404 ? "다른 사용자의 프로필을 확인해보세요." : "잠시 후 다시 시도해주세요."}
-        actionLabel={status === 403 || status === 404 ? "목록으로 돌아가기" : "다시 시도"}
-        onAction={status === 403 || status === 404 ? () => navigate("/coffee-chat/user-list") : () => refetch()}
+        actionLabel={status === 403 || status === 404 ? undefined : "다시 시도"}
+        onAction={() => refetch()}
       />
     );
   }
@@ -158,7 +156,6 @@ export default function CoffeeChatProfilePage() {
 
   return (
     <PageContainer>
-      <Button variant="ghost" onClick={() => navigate("/coffee-chat/user-list")} className="mb-6"><ArrowLeft className="h-5 w-5" aria-hidden="true" />사용자 목록</Button>
       <header className="mb-6 flex items-start justify-between gap-3">
         <h1 className="ui-page-title min-w-0 flex-1 break-keep">{user.name} 님의 프로필</h1>
         {!isMyProfile && <Button onClick={handleChatClick} pending={chatLoading} className="shrink-0" aria-label="채팅 보내기"><MessageCircle className="h-5 w-5" aria-hidden="true" /><span className="hidden sm:inline">{chatLoading ? "채팅방 생성 중..." : "채팅 보내기"}</span><span className="sm:hidden">{chatLoading ? "생성 중..." : "채팅"}</span></Button>}

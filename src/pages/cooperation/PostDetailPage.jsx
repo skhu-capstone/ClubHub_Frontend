@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
-import { useParams, useNavigate, useLocation } from "react-router-dom";
-import { ArrowLeft, Loader2, RefreshCw } from "lucide-react";
+import { useParams, useNavigate } from "react-router-dom";
+import { Loader2, RefreshCw } from "lucide-react";
 import PageContainer from "../../components/common/PageContainer";
 import Button from "../../components/common/Button";
 import InlineNotice from "../../components/common/InlineNotice";
@@ -21,16 +21,15 @@ function LoadingView() {
   return <PageContainer><div role="status" className="flex min-h-60 items-center justify-center gap-3 text-theme-secondary"><Loader2 className="h-5 w-5 motion-safe:animate-spin" aria-hidden="true" />모집글을 불러오는 중입니다.</div></PageContainer>;
 }
 
-function ErrorView({ message, onBack, onRetry }) {
+function ErrorView({ message, onRetry }) {
   return <PageContainer><InlineNotice type="error">{message}</InlineNotice><div className="mt-6 flex flex-wrap gap-3">
     {onRetry && <Button onClick={onRetry}><RefreshCw className="h-5 w-5" aria-hidden="true" />다시 시도</Button>}
-    <Button variant="secondary" onClick={onBack}><ArrowLeft className="h-5 w-5" aria-hidden="true" />돌아가기</Button>
   </div></PageContainer>;
 }
 
 // ─── 동아리 협업모집 상세 ─────────────────────────────────────────────────────
 // GET /api/club-collaborations/:collabId
-function ClubPostDetail({ id, onBack }) {
+function ClubPostDetail({ id }) {
   const { user, loading: authLoading } = useAuth();
   const [post, setPost] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -74,7 +73,7 @@ function ClubPostDetail({ id, onBack }) {
   }, [id, retryCount]);
 
   if (loading) return <LoadingView />;
-  if (error) return <ErrorView message={error} onBack={onBack} onRetry={() => { setLoading(true); setError(""); setRetryCount((count) => count + 1); }} />;
+  if (error) return <ErrorView message={error} onRetry={() => { setLoading(true); setError(""); setRetryCount((count) => count + 1); }} />;
 
 const isOwnPost = isOwnRecruitment(post, user);
 
@@ -117,7 +116,6 @@ const isOwnPost = isOwnRecruitment(post, user);
     <RecruitmentDetail
       type="club"
       post={post}
-      onBack={onBack}
       onContact={handleContact}
       contactDisabled={authLoading || isOwnPost}
       isOwnPost={isOwnPost}
@@ -128,7 +126,7 @@ const isOwnPost = isOwnRecruitment(post, user);
 
 // ─── 프로젝트 팀원모집 상세 ───────────────────────────────────────────────────
 // GET /api/project-recruitments/:projectRecruitmentId
-function ProjectPostDetail({ id, onBack }) {
+function ProjectPostDetail({ id }) {
   const { user, loading: authLoading } = useAuth();
   const [post, setPost] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -172,7 +170,7 @@ function ProjectPostDetail({ id, onBack }) {
   }, [id, retryCount]);
 
   if (loading) return <LoadingView />;
-  if (error) return <ErrorView message={error} onBack={onBack} onRetry={() => { setLoading(true); setError(""); setRetryCount((count) => count + 1); }} />;
+  if (error) return <ErrorView message={error} onRetry={() => { setLoading(true); setError(""); setRetryCount((count) => count + 1); }} />;
 
 const isOwnPost = isOwnRecruitment(post, user);
 
@@ -209,7 +207,6 @@ const isOwnPost = isOwnRecruitment(post, user);
     <RecruitmentDetail
       type="project"
       post={post}
-      onBack={onBack}
       onContact={handleContact}
       contactDisabled={authLoading || isOwnPost}
       isOwnPost={isOwnPost}
@@ -222,19 +219,12 @@ const isOwnPost = isOwnRecruitment(post, user);
 // 라우터: /cooperation/club/:id  /  /cooperation/project/:id
 export default function PostDetailPage() {
   const { type, id } = useParams();
-  const navigate = useNavigate();
-  const location = useLocation();
 
-  const handleBack = () => {
-    if (location.key !== "default") navigate(-1);
-    else navigate("/cooperation");
-  };
-
-  if (type === "club") return <ClubPostDetail key={id} id={id} onBack={handleBack} />;
+  if (type === "club") return <ClubPostDetail key={id} id={id} />;
   if (type === "project")
-    return <ProjectPostDetail key={id} id={id} onBack={handleBack} />;
+    return <ProjectPostDetail key={id} id={id} />;
 
   return (
-    <ErrorView message="잘못된 접근입니다." onBack={handleBack} />
+    <ErrorView message="잘못된 접근입니다." />
   );
 }

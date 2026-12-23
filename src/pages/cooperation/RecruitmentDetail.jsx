@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ArrowLeft, Expand, MessageCircle, X } from "lucide-react";
+import { Expand, MessageCircle, X } from "lucide-react";
 import AccessibleDialog from "../../components/common/AccessibleDialog";
 import Button from "../../components/common/Button";
 import InlineNotice from "../../components/common/InlineNotice";
@@ -55,7 +55,7 @@ function Attachment({ src }) {
   );
 }
 
-export default function RecruitmentDetail({ type, post, onBack, onContact, contactDisabled, isOwnPost, actions }) {
+export default function RecruitmentDetail({ type, post, onContact, contactDisabled, isOwnPost, actions }) {
   const club = type === "club";
   const badge = deadlineBadge(post);
   const byline = (club ? [post.clubName, post.writerName] : [post.writerName, post.writerStack])
@@ -67,35 +67,31 @@ export default function RecruitmentDetail({ type, post, onBack, onContact, conta
 
   return (
     <PageContainer width="recruitment">
-      <Button variant="ghost" className="mb-4" onClick={onBack}>
-        <ArrowLeft size={18} aria-hidden="true" />뒤로가기
-      </Button>
-      <article className="rounded-2xl border border-theme-border bg-theme-surface px-5 pt-5 sm:px-10 sm:pt-10 [overflow-wrap:anywhere]">
-        <header>
+      <article className="min-w-0 [overflow-wrap:anywhere]">
+        <header className="border-b border-theme-border pb-6">
           <div className="flex flex-wrap items-center justify-between gap-3 text-sm font-semibold">
             <span className="text-theme-link">{club ? "동아리 협업모집" : "프로젝트 팀원 모집"}</span>
             <span className={`rounded-full px-3 py-1 tabular-nums ${badge.color}`}>{badge.label}</span>
           </div>
           <h1 className="ui-page-title mt-4 break-keep">{post.title}</h1>
           {byline && <p className="mt-3 text-base text-theme-secondary">{byline}</p>}
+          {actions && <div className="mt-6">{actions}</div>}
         </header>
-        <section className="my-8 rounded-xl bg-theme-page p-4 sm:my-10 sm:p-6">
-          <h2 className="ui-section-title">모집 정보</h2>
-          <dl className="mt-4 grid gap-3">
+        <section className="my-8 lg:my-10" aria-label={club ? "협업 상세 내용" : "프로젝트 소개"}>
+          <p className="whitespace-pre-wrap text-base leading-7">{post.content || "등록된 내용이 없습니다."}</p>
+          {post.imageUrl && <Attachment key={post.imageUrl} src={post.imageUrl} />}
+        </section>
+        <section className="border-t border-theme-border py-6" aria-labelledby="recruitment-info-title">
+          <h2 id="recruitment-info-title" className="ui-section-title">모집 정보</h2>
+          <dl className="mt-4 grid grid-cols-1 gap-x-6 gap-y-4 md:grid-cols-2">
             {fields.map(([label, value]) => (
-              <div key={label} className="grid grid-cols-[5.5rem_minmax(0,1fr)] gap-3 leading-7 sm:grid-cols-[8rem_minmax(0,1fr)]">
-                <dt className="text-sm font-medium leading-7 text-theme-secondary">{label}</dt>
-                <dd className="whitespace-pre-wrap font-medium">{value || "미정"}</dd>
+              <div key={label} className="grid min-w-0 grid-cols-[5.5rem_minmax(0,1fr)] items-start gap-3">
+                <dt className="text-sm font-medium leading-6 text-theme-secondary">{label}</dt>
+                <dd className="min-w-0 whitespace-pre-wrap text-base leading-6 text-theme-text">{value || "미정"}</dd>
               </div>
             ))}
           </dl>
         </section>
-        <section className="mb-8 sm:mb-10">
-          <h2 className="ui-section-title">{club ? "협업 상세 내용" : "프로젝트 소개"}</h2>
-          <p className="mt-4 whitespace-pre-wrap text-base leading-[1.8]">{post.content || "등록된 내용이 없습니다."}</p>
-          {post.imageUrl && <Attachment key={post.imageUrl} src={post.imageUrl} />}
-        </section>
-        {actions}
         <div className={`border-t border-theme-border bg-theme-surface py-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:static sm:py-8 ${isOwnPost ? "mt-6" : "sticky bottom-0 z-10"}`}>
           <Button size="form" onClick={onContact} disabled={contactDisabled} className="mx-auto flex! w-full sm:max-w-xs">
             <MessageCircle size={18} aria-hidden="true" />문의하기

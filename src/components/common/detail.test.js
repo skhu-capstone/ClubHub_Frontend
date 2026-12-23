@@ -40,14 +40,31 @@ test("recruitment badges change at midnight in Seoul", () => {
   assert.equal(badge(null).label, "마감일 미정");
 });
 
-test("both recruitment types show their own summary before the description", () => {
+test("both recruitment details lead with content and retain compact facts, owner actions and attachments", () => {
+  for (const type of ["club", "project"]) {
+    const html = render(h(recruitment.default, { type, post: { title: "모집 제목", content: "본문 첫 줄\n본문 둘째 줄", clubName: "모집 동아리", writerName: "작성자", writerStack: "개발", contestName: "대회명 전체", contestDate: "2027-01-10", positions: "프론트엔드 개발자", deadline: "2027-01-01", imageUrl: "https://example.test/post.png" }, actions: h("button", null, "작성자 수정"), onContact() {} }));
+    assert.ok(html.indexOf("모집 제목") < html.indexOf("작성자 수정"));
+    assert.ok(html.indexOf("작성자 수정") < html.indexOf("본문 첫 줄"));
+    assert.ok(html.indexOf("본문 첫 줄") < html.indexOf("<figure"));
+    assert.ok(html.indexOf("<figure") < html.indexOf('id="recruitment-info-title"'));
+    assert.match(html, /src="https:\/\/example.test\/post.png"/);
+    assert.match(html, /md:grid-cols-2/);
+    assert.match(html, /모집 마감일/);
+    assert.match(html, type === "club" ? /대회명 전체/ : /프론트엔드 개발자/);
+    assert.match(html, /문의하기/);
+    assert.doesNotMatch(html, /line-clamp|truncate/);
+    assert.doesNotMatch(html, /뒤로가기|돌아가기/);
+  }
+});
+
+test("both recruitment types keep their own facts after the description and preserve contact restrictions", () => {
   const post = { title: "제목", clubName: "개발부", writerName: "김민수", writerStack: "서버",
     positions: "디자인 1명", contestName: "공모전", content: "상세 설명" };
   const club = render(h(recruitment.default, { type: "club", post }));
   const project = render(h(recruitment.default, { type: "project", post, isOwnPost: true, contactDisabled: true }));
-  assert.match(club, /개발부 · 김민수.*공모전.*협업 상세 내용.*상세 설명/s);
+  assert.match(club, /개발부 · 김민수.*협업 상세 내용.*상세 설명.*공모전/s);
   assert.doesNotMatch(club, /모집 구성/);
-  assert.match(project, /김민수 · 서버.*디자인 1명.*프로젝트 소개.*상세 설명/s);
+  assert.match(project, /김민수 · 서버.*프로젝트 소개.*상세 설명.*디자인 1명/s);
   assert.doesNotMatch(project, /대회명/);
   assert.match(project, /disabled=.*문의하기/s);
 });
@@ -126,12 +143,12 @@ test("post upload limits remain five images, twenty MiB each and multi-file sele
   assert.match(create, /accept="image\/png, image\/jpeg" multiple/);
   assert.match(edit, /multiple/);
 });
-test("detail failures expose direct retry while invalid routes only offer back", () => {
-  const retry = render(h(recruitmentError, { message: "조회 실패", onBack() {}, onRetry() {} }));
+test("detail failures retain direct retry without return buttons", () => {
+  const retry = render(h(recruitmentError, { message: "조회 실패", onRetry() {} }));
   assert.match(retry, /다시 시도/);
-  assert.match(retry, /돌아가기/);
+  assert.doesNotMatch(retry, /돌아가기|뒤로가기/);
   assert.match(retry, /role="alert"/);
-  assert.doesNotMatch(render(h(recruitmentError, { message: "잘못된 접근", onBack() {} })), /다시 시도/);
+  assert.doesNotMatch(render(h(recruitmentError, { message: "잘못된 접근" })), /다시 시도|돌아가기|뒤로가기/);
 });
 test("club creation has an explicit non-submit exit and keeps its submit action", () => {
   const html = render(h(MemoryRouter, null, h(clubCreation, { account: "ssr-draft-account" })));
@@ -150,4 +167,20 @@ test("page-local sorting, chat retry and image focus affordances remain explicit
   assert.match(chat, /return \(\) => controller.abort\(\)/);
   const president = readFileSync(new URL("../../pages/club/PresidentPage.jsx", import.meta.url), "utf8");
   assert.match(president, /<label className=\{`[^`]*focus-within:outline-theme-focus[^`]*`\}>/);
+});
+
+test("contextual return controls are absent while content navigation and mobile room switching remain", () => {
+  const paths = ["club/ClubDetailPage", "club/ClubPostDetail", "club/ClubPostCreatePage", "club/ClubMainPage", "club/PresidentPage", "cooperation/PostDetailPage", "cooperation/RecruitmentDetail", "coffeeChat/CoffeeChatProfilePage", "coffeeChat/ChatRoom", "notifications/NotificationEventPage"];
+  for (const path of paths) {
+    const source = readFileSync(new URL(`../../pages/${path}.jsx`, import.meta.url), "utf8");
+    assert.doesNotMatch(source, /돌아가기|뒤로가기|목록으로/, path);
+  }
+  const header = readFileSync(new URL("./Header.jsx", import.meta.url), "utf8");
+  assert.doesNotMatch(header, /handlePostBack|isClubPostDetail|ArrowLeft/);
+  assert.match(header, /홈으로 이동/);
+  const chat = readFileSync(new URL("../../pages/coffeeChat/CoffeeChatPage.jsx", import.meta.url), "utf8");
+  assert.match(chat, /<select id="mobile-chat-room"/);
+  assert.match(chat, /if \(room\) handleSelectRoom\(room\)/);
+  const pagination = readFileSync(new URL("./ListPagination.jsx", import.meta.url), "utf8");
+  assert.match(pagination, /이전 페이지/);
 });

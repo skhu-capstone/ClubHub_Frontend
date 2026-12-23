@@ -168,7 +168,8 @@ export default function MainPage() {
                   {coffeeChats.map((coffeeChat) => (
                     <CoffeeChatCard key={coffeeChat.coffeeChatProfileId ?? coffeeChat.userId} compact
                       id={coffeeChat.userId} name={coffeeChat.name} profileImage={coffeeChat}
-                      interestTopics={coffeeChat.interestTopics} meetingType={coffeeChat.meetingType} />
+                      interestTopics={coffeeChat.interestTopics} meetingType={coffeeChat.meetingType}
+                      headline={coffeeChat.headline ?? coffeeChat.coffeeChatProfile?.headline} />
                   ))}
                 </div>
               ) : <EmptySection text="추천 커피챗이 없습니다." to="/coffee-chat/user-list" action="커피챗 멤버 찾아보기" />}

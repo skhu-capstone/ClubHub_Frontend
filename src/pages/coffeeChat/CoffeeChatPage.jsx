@@ -278,7 +278,17 @@ export default function CoffeeChatPage() {
 
       {/* ── 우측 채팅창 (70%) ────────────────────────────────────────────── */}
       <div className={`${selectedRoom ? "flex" : "hidden md:flex"} min-h-0 min-w-0 flex-1 flex-col`}>
-        <ChatRoom room={selectedRoom} onMessage={handleNewMessage} onBack={() => setSelectedRoom(null)} />
+        {selectedRoom && <div className="shrink-0 border-b border-theme-border p-3 md:hidden">
+          <label htmlFor="mobile-chat-room" className="ui-label mb-2">대화 상대</label>
+          <select id="mobile-chat-room" className="ui-input" value={selectedRoom.chatRoomId}
+            onChange={(event) => {
+              const room = rooms.find((item) => String(item.chatRoomId) === event.target.value);
+              if (room) handleSelectRoom(room);
+            }}>
+            {rooms.map((room) => <option key={room.chatRoomId} value={room.chatRoomId}>{room.targetUserName}</option>)}
+          </select>
+        </div>}
+        <ChatRoom room={selectedRoom} onMessage={handleNewMessage} />
       </div>
     </main>
   );

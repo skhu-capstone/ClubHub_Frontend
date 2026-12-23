@@ -8,7 +8,6 @@ import { getMyPage, updateNickname, updateCoffeeChatProfile, updateCoffeeChatVis
 import { useAuth } from "../../context/AuthContext";
 import { getProfileImageUrl } from "../../utils/imageUtils";
 import { MEETING_TYPE_LABELS } from "../../utils/meetingType";
-import { Camera, ChevronDown, Coffee, Eye, Pencil, UserRound } from "lucide-react";
 
 const MAX_PROFILE_IMAGE_SIZE = 20 * 1024 * 1024;
 const ALLOWED_PROFILE_IMAGE_TYPES = ["image/png", "image/jpeg"];
@@ -362,18 +361,17 @@ export default function MyPage() {
           </p>
         )}
 
-        <section className="mt-6 grid grid-cols-1 gap-5 lg:mt-8 lg:grid-cols-[minmax(17rem,0.75fr)_minmax(0,1.75fr)] lg:items-start lg:gap-6">
-          <section className="min-w-0 border-t border-theme-border pt-6 ">
-            <div className="mb-5 flex items-center gap-3">
-              <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-sky-50 text-sky-700 dark:bg-theme-accent dark:text-theme-link"><UserRound className="h-5 w-5" aria-hidden="true" /></span>
-              <div>
+        <section className="mt-8 grid grid-cols-1 gap-8 lg:mt-10 lg:grid-cols-[minmax(17rem,0.75fr)_minmax(0,1.75fr)] lg:items-start lg:gap-10">
+          <section className="min-w-0 border-t border-theme-border pt-6">
+            <div className="mb-6 flex items-start gap-3">
+              <div className="min-w-0">
                 <h2 className="ui-section-title">계정 설정</h2>
-                <p className="mt-0.5 text-sm leading-5 text-theme-muted">프로필 이미지와 기본 정보</p>
+                <p className="mt-2 text-sm leading-5 text-theme-muted">프로필 이미지와 기본 정보</p>
               </div>
             </div>
 
-            <div className="flex flex-col gap-5">
-              <div className="flex flex-col items-center gap-3 border-b border-slate-200 pb-5 dark:border-theme-border">
+            <div className="flex flex-col gap-6">
+              <div className="flex flex-col items-center gap-3 border-b border-theme-border pb-6">
                 <img
                   src={previewImage || profile.image}
                   alt="커피챗 프로필"
@@ -382,7 +380,7 @@ export default function MyPage() {
                 />
 
                 <label className="ui-button ui-button-secondary relative focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-theme-focus">
-                  <Camera className="h-4 w-4" aria-hidden="true" /> 이미지 변경
+                  이미지 변경
                   <input
                     type="file"
                     accept="image/png, image/jpeg"
@@ -394,7 +392,7 @@ export default function MyPage() {
                 </label>
               </div>
 
-              <div className="flex min-w-0 flex-1 flex-col gap-4">
+              <div className="flex min-w-0 flex-1 flex-col gap-6">
                 <form onSubmit={handleNicknameSave} className="flex flex-col gap-2">
                   <label htmlFor="nickname" className="ui-label">
                     닉네임
@@ -448,7 +446,7 @@ export default function MyPage() {
                           }}
                           className="ui-button ui-button-secondary"
                         >
-                          <Pencil className="h-4 w-4" aria-hidden="true" /> 닉네임 수정
+                          닉네임 수정
                         </button>
                       </>
                     )}
@@ -491,14 +489,13 @@ export default function MyPage() {
             </div>
           </section>
 
-          <div className="flex min-w-0 flex-col gap-5">
+          <div className="flex min-w-0 flex-col gap-8 lg:gap-10">
           <section className="min-w-0 border-t border-theme-border pt-6">
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex min-w-0 items-start gap-3">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700 dark:bg-theme-accent dark:text-theme-link"><Eye className="h-5 w-5" aria-hidden="true" /></span>
               <div className="min-w-0">
               <h2 className="ui-section-title">프로필 공개 설정</h2>
-              <p className="mt-1 text-sm leading-5 text-gray-500 dark:text-theme-muted">
+              <p className="mt-2 text-sm leading-5 text-theme-muted">
                 {isVisible
                   ? "다른 사용자가 내 커피챗 프로필을 볼 수 있습니다."
                   : "현재 내 커피챗 프로필이 비공개 상태입니다."}
@@ -506,7 +503,7 @@ export default function MyPage() {
               </div>
             </div>
 
-            <div className="flex shrink-0 items-center justify-between gap-4 sm:justify-end">
+            <div className="flex shrink-0 items-center justify-between gap-4 lg:justify-end">
               <span
                 className={`text-sm font-semibold ${
                   isVisible ? "text-blue-600 dark:text-theme-link" : "text-gray-500 dark:text-theme-muted"
@@ -537,15 +534,14 @@ export default function MyPage() {
           </section>
 
           <section className="min-w-0 border-t border-theme-border pt-6">
-            <div className="mb-6 flex items-center gap-3">
-              <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-violet-50 text-violet-700 dark:bg-theme-accent dark:text-theme-link"><Coffee className="h-5 w-5" aria-hidden="true" /></span>
-              <div>
+            <div className="mb-6 flex items-start gap-3">
+              <div className="min-w-0">
                 <h2 className="ui-section-title">커피챗 프로필</h2>
-                <p className="mt-0.5 text-sm leading-5 text-theme-muted">다른 사용자에게 보여줄 정보를 관리합니다.</p>
+                <p className="mt-2 text-sm leading-5 text-theme-muted">다른 사용자에게 보여줄 정보를 관리합니다.</p>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-x-4">
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
               {isEditing ? (
                 <>
                   <EditInputLabel
@@ -562,7 +558,7 @@ export default function MyPage() {
                     disabled={updateProfileMutation.isPending}
                   />
 
-                  <div className="flex w-full flex-col gap-1">
+                  <div className="flex w-full flex-col gap-2">
                     <label htmlFor="meetingType" className="ui-label">
                       선호 미팅 방식
                     </label>
@@ -574,13 +570,12 @@ export default function MyPage() {
                       value={tempProfile.preferredMethod}
                       onChange={(e) => handleChange("preferredMethod", e.target.value)}
                       disabled={updateProfileMutation.isPending}
-                      className="ui-input appearance-none pr-10"
+                      className="ui-input"
                     >
                       {Object.entries(MEETING_TYPE_LABELS).map(([value, label]) => (
                         <option key={value} value={value}>{label}</option>
                       ))}
                     </select>
-                    <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500 dark:text-theme-muted" />
                     </div>
                   </div>
 
@@ -604,7 +599,7 @@ export default function MyPage() {
               )}
             </div>
 
-            <div className="mt-5">
+            <div className="mt-6">
               {isEditing ? (
                 <EditInputLabel
                   label="한 줄 자기소개"
@@ -617,7 +612,7 @@ export default function MyPage() {
               )}
             </div>
 
-            <div className="mt-5">
+            <div className="mt-6">
               {isEditing ? (
                 <EditInputLabel
                   label="자기소개"

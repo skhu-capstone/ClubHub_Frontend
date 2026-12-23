@@ -3,10 +3,6 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { useMutation } from "@tanstack/react-query";
 import { useAuth } from "../context/AuthContext";
 import { useEffect, useState } from "react";
-import { ArrowLeft, ChevronDown } from "lucide-react";
-import { Link } from "react-router-dom";
-import Button from "../components/common/Button";
-import PageContainer from "../components/common/PageContainer";
 import InlineNotice from "../components/common/InlineNotice";
 import ThemeLogo from "../components/common/ThemeLogo.jsx";
 import { trackEvent } from "../utils/analytics";
@@ -72,44 +68,85 @@ export default function LoginPage() {
   });
 
   return (
-    <PageContainer width="auth" className="pt-4!">
-      <section className="flex min-w-0 flex-col gap-6" aria-labelledby="login-title">
-        <Link to="/" className="ui-button ui-button-ghost w-fit"><ArrowLeft className="h-4 w-4" aria-hidden="true" />홈으로</Link>
-        <ThemeLogo alt="클럽허브" className="theme-logo h-14 w-auto self-start sm:h-16" />
-        <header>
-          <h1 id="login-title" className="ui-page-title">로그인</h1>
-          <p className="mt-3 break-keep text-base leading-6 text-theme-secondary">같은 학교, 더 가까운 연결</p>
-          <p className="ui-help mt-2 break-keep">Google 계정으로 로그인한 후 학교 이메일 인증을 진행해주세요.</p>
-        </header>
-        {location.state?.message && <InlineNotice type="warning">{location.state.message}</InlineNotice>}
-        {loginError && <InlineNotice type="error">{loginError}</InlineNotice>}
-        <Button variant="secondary" size="form" className="w-full" disabled={authLoading} pending={loginMutation.isPending}
-          onClick={() => { setLoginError(""); startGoogleLogin(); }}>
-          <img className="h-5 w-5 shrink-0" src="https://www.svgrepo.com/show/475656/google-color.svg" alt="" aria-hidden="true" />
-          <span>{authLoading ? "로그인 정보 확인 중..." : loginMutation.isPending ? "로그인 중..." : "Google로 로그인"}</span>
-        </Button>
-        <p className="sr-only" role="status">{loginMutation.isPending ? "로그인 중입니다." : ""}</p>
-        <details className="border-t border-theme-border pt-4">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-control text-sm font-semibold text-theme-secondary">
-            CoffeeChat<ChevronDown className="h-4 w-4 shrink-0" aria-hidden="true" />
-          </summary>
-          <p className="ui-help mt-2">동아리 관리와 커피챗을 통한 협업 제안을 더 쉽게 해보세요</p>
-          <p className="ui-help mt-2">쉽게 접근할 수 있는 커피챗을 활용해보세요!</p>
-          <div className="mt-4 flex flex-col gap-3">
-            <ChatBubble>안녕하세요~ 프로필 보고 연락드렸습니다~</ChatBubble>
-            <ChatBubble align="right">안녕하세요! 어떤 부분이 궁금하신가요?</ChatBubble>
-            <ChatBubble>혹시 웹 서비스 프로젝트에 관심 있으신가요??</ChatBubble>
-          </div>
-        </details>
+    <main className="flex w-full flex-col items-center overflow-x-clip bg-linear-to-br from-slate-50 via-slate-50 to-slate-300 px-4 pt-6 pb-8 dark:from-theme-page dark:via-theme-page dark:to-theme-accent md:px-6 md:pt-12 md:pb-14">
+      {location.state?.message && <InlineNotice type="warning" className="mb-5 w-full max-w-md">{location.state.message}</InlineNotice>}
+      <section className="mb-8 w-full max-w-7xl text-center md:mb-10">
+        <h1 className="mx-auto max-w-4xl text-balance text-3xl font-bold leading-10 text-neutral-800 dark:text-theme-text md:text-5xl md:leading-tight lg:text-7xl">
+          같은 학교, 더 가까운 연결
+        </h1>
+        <p className="mx-auto mt-3 max-w-2xl text-balance text-base font-medium leading-7 text-zinc-500 dark:text-theme-muted md:mt-5 md:text-2xl md:font-semibold md:leading-9 lg:text-3xl">
+          동아리 관리와 커피챗을 통한 협업 제안을 더 쉽게 해보세요
+        </p>
       </section>
-    </PageContainer>
+
+      <section className="flex w-full max-w-md min-w-0 flex-col items-center rounded-2xl border border-slate-600/20 bg-slate-50 px-5 py-7 dark:border-theme-border-strong dark:bg-theme-subtle md:max-w-127.5 md:rounded-[44px] md:px-10 md:py-14">
+        <ThemeLogo alt="클럽허브" className="theme-logo mb-6 h-20 w-auto sm:h-24 md:mb-9 md:h-32" />
+
+        <div className="mb-7 w-full text-center md:mb-10">
+          <h2 className="mb-2 text-2xl font-bold text-neutral-800 dark:text-theme-text md:mb-3 md:text-3xl">
+            로그인
+          </h2>
+          <p className="mx-auto max-w-sm break-keep text-xs leading-5 text-neutral-600 dark:text-theme-muted md:text-sm md:leading-6">
+            Google 계정으로 로그인한 후 학교 이메일 인증을 진행해주세요.
+          </p>
+        </div>
+
+        {loginError && <InlineNotice type="error" className="mb-4 w-full">{loginError}</InlineNotice>}
+        <button
+          type="button"
+          className="grid min-h-12 w-full touch-manipulation cursor-pointer grid-cols-[1.5rem_minmax(0,1fr)_1.5rem] items-center gap-2 rounded-xl border border-zinc-900 px-4 py-2.5 transition-colors hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-60 dark:border-theme-border-strong dark:hover:bg-theme-hover dark:focus-visible:outline-theme-focus sm:grid-cols-[1.75rem_minmax(0,1fr)_1.75rem] sm:rounded-full"
+          disabled={authLoading || loginMutation.isPending}
+          onClick={() => { setLoginError(""); startGoogleLogin(); }}
+          aria-busy={loginMutation.isPending}
+        >
+          <img
+            className="h-6 w-6 shrink-0 sm:h-7 sm:w-7"
+            src="https://www.svgrepo.com/show/475656/google-color.svg"
+            alt=""
+            aria-hidden="true"
+          />
+          <span className="min-w-0 truncate text-center text-sm font-semibold text-black dark:text-theme-text md:text-base">
+            {authLoading ? "로그인 정보 확인 중..." : loginMutation.isPending ? "로그인 중..." : "Google로 로그인"}
+          </span>
+          <span aria-hidden="true" />
+        </button>
+
+        <p className="sr-only" role="status">{loginMutation.isPending ? "로그인 중입니다." : ""}</p>
+        <div className="mt-10 text-center md:mt-14">
+          <h2 className="text-3xl font-extrabold text-sky-950 dark:text-theme-link md:text-5xl">
+            CoffeeChat
+          </h2>
+          <p className="mx-auto mt-2 max-w-sm break-keep text-sm leading-6 text-neutral-800/80 dark:text-theme-text md:mt-4 md:text-base">
+            쉽게 접근할 수 있는 커피챗을 활용해보세요!
+          </p>
+        </div>
+
+        <div className="mt-4 flex w-full flex-col gap-3 rounded-2xl bg-slate-50 p-4 shadow-[0px_4px_12px_rgba(0,0,0,0.15)] dark:bg-theme-subtle dark:shadow-theme-shadow md:mt-6 md:gap-4 md:rounded-[20px] md:p-5">
+          <ChatBubble align="left">
+            안녕하세요~ 프로필 보고 연락드렸습니다~
+          </ChatBubble>
+
+          <ChatBubble align="right">
+            안녕하세요! 어떤 부분이 궁금하신가요?
+          </ChatBubble>
+
+          <ChatBubble align="left">
+            혹시 웹 서비스 프로젝트에 관심 있으신가요??
+          </ChatBubble>
+        </div>
+      </section>
+    </main>
   );
 }
 
 function ChatBubble({ children, align = "left" }) {
+  const isRight = align === "right";
+
   return (
-    <div className={`flex ${align === "right" ? "justify-end" : "justify-start"}`}>
-      <div className="max-w-[90%] break-keep rounded-control bg-theme-accent px-3 py-3 text-sm leading-6 text-theme-secondary">{children}</div>
+    <div className={`flex ${isRight ? "justify-end" : "justify-start"}`}>
+      <div className="max-w-[90%] break-keep rounded-2xl bg-neutral-800/20 px-3 py-2.5 text-sm leading-5 text-black dark:bg-theme-disabled-bg dark:text-theme-text md:max-w-[85%] md:px-4 md:py-3 md:text-base md:leading-6">
+        {children}
+      </div>
     </div>
   );
 }

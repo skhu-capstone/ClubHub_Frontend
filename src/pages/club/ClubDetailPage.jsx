@@ -2,7 +2,6 @@ import { createElement, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams } from "react-router-dom";
 import {
-  ArrowLeft,
   CalendarDays,
   Mail,
   MapPin,
@@ -144,12 +143,10 @@ export default function ClubDetailPage() {
   if (isLoading) return <PageContainer><BrowseState loading count={1} title="동아리 정보를 불러오는 중입니다." className="md:grid-cols-1 lg:grid-cols-1" /></PageContainer>;
   if (isError || !club) return <PageContainer>
     <BrowseState title={clubError?.response?.status === 404 ? "삭제된 동아리입니다." : "동아리 정보를 불러오지 못했습니다."} error="동아리 목록에서 다시 선택하거나 재시도해주세요." onRetry={() => refetch()} />
-    <Button className="mt-4" variant="ghost" onClick={() => navigate(-1)}><ArrowLeft className="h-5 w-5" aria-hidden="true" />돌아가기</Button>
   </PageContainer>;
 
   return (
     <PageContainer>
-      <Button variant="ghost" onClick={() => navigate(-1)} className="mb-6"><ArrowLeft className="h-5 w-5" aria-hidden="true" />동아리 목록으로</Button>
       <article className="flex min-w-0 flex-col gap-8 lg:gap-10">
         <header>
           <div className="flex flex-wrap items-start justify-between gap-4">

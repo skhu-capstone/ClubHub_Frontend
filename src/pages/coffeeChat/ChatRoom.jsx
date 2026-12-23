@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
-import { Send, Coffee, Loader2, AlertCircle, ArrowLeft } from "lucide-react";
+import { Send, Coffee, Loader2, AlertCircle } from "lucide-react";
 import { useChatSocket } from "../../hooks/useChatSocket";
 import Button from "../../components/common/Button";
 import CoffeeChatAvatar from "../../components/common/CoffeeChatAvatar";
@@ -118,7 +118,7 @@ function EmptyState() {
 }
 
 // ─── 메인 컴포넌트 ────────────────────────────────────────────────────────────
-export default function ChatRoom({ room, onMessage, onBack }) {
+export default function ChatRoom({ room, onMessage }) {
   const navigate = useNavigate();
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
@@ -338,9 +338,6 @@ export default function ChatRoom({ room, onMessage, onBack }) {
     <div className="min-w-0 flex-1 flex flex-col bg-theme-surface min-h-0">
       {/* 채팅방 헤더 */}
       <div className="flex items-center gap-2 px-3 py-3 sm:px-5 sm:py-4 border-b border-theme-border shrink-0 bg-theme-surface">
-        <button type="button" onClick={onBack} aria-label="채팅 목록으로 돌아가기" className="ui-button ui-button-ghost ui-button-icon md:hidden">
-          <ArrowLeft size={20} />
-        </button>
         <button
           type="button"
           onClick={() => navigate(`/coffee-chat/profile/${room.targetUserId}`)}

@@ -278,13 +278,6 @@ export default function ClubMainPage() {
           <div className="grid w-full grid-cols-1 gap-3 sm:flex sm:w-auto sm:items-center sm:gap-8">
             <button
               type="button"
-              onClick={() => navigate("/")}
-              className="ui-button ui-button-secondary"
-            >
-              메인으로 돌아가기
-            </button>
-            <button
-              type="button"
               onClick={() => navigate("/club/create")}
               className="ui-button ui-button-primary"
             >

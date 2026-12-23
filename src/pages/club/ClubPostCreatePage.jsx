@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { ArrowLeft, ImagePlus, X } from "lucide-react";
+import { ImagePlus, X } from "lucide-react";
 import {
   createClubPost,
   getClubDetail,
@@ -273,7 +273,6 @@ export default function ClubPostCreatePage() {
   return (
     <PageContainer>
       <header className="mb-8 border-b border-theme-border pb-6">
-        <Button variant="ghost" onClick={() => requestBack(`/club/main/${targetClubId}`)} className="mb-4" disabled={isSubmitting}><ArrowLeft className="h-5 w-5" aria-hidden="true" />동아리로 돌아가기</Button>
         <h1 className="ui-page-title">게시물 작성</h1>
         <p className="mt-2 text-base leading-6 text-theme-secondary">{clubDetail?.clubName ?? "동아리"} 피드에 공유할 게시물을 작성해주세요.</p>
       </header>

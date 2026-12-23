@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from "react";
-import { useParams, useNavigate, useLocation } from "react-router-dom";
+import { useParams, useNavigate } from "react-router-dom";
 import PageContainer from "../../components/common/PageContainer";
 import Button from "../../components/common/Button";
 import FormFeedback from "../../components/common/FormFeedback";
@@ -361,7 +361,6 @@ export default function ClubPostDetail() {
   const { clubId, postId, id } = useParams();
   const currentPostId = postId ?? id;
   const navigate = useNavigate();
-  const location = useLocation();
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const commentInputRef = useRef(null);
@@ -520,16 +519,11 @@ export default function ClubPostDetail() {
     return iso.slice(0, 10).replace(/-/g, ".");
   }
 
-  const handleBack = () => {
-    if (location.key !== "default") navigate(-1);
-    else navigate(clubId ? `/club/main/${clubId}` : "/club/main");
-  };
-
   if (isLoading) return <Skeleton />;
 
   if (isError || !post) {
     return (
-      <PageContainer><InlineNotice type="error">{error?.response?.status === 404 ? "삭제된 게시글입니다." : error?.message || "게시글을 찾을 수 없어요."}</InlineNotice><Button variant="secondary" className="mt-6" onClick={handleBack}>돌아가기</Button></PageContainer>
+      <PageContainer><InlineNotice type="error">{error?.response?.status === 404 ? "삭제된 게시글입니다." : error?.message || "게시글을 찾을 수 없어요."}</InlineNotice></PageContainer>
     );
   }
 
@@ -543,7 +537,6 @@ export default function ClubPostDetail() {
 
   return (
     <PageContainer>
-      <Button variant="ghost" onClick={handleBack} className="mb-6">돌아가기</Button>
       <article className="flex min-w-0 flex-col gap-6">
         <header className="border-b border-theme-border pb-6">
           <h1 className="ui-page-title break-keep">{post.title || "동아리 게시글"}</h1>

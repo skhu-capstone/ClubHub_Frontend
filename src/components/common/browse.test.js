@@ -23,6 +23,17 @@ test("coffee cards preserve profile links and Korean meeting labels", () => {
   assert.match(html, /대면/);
   assert.doesNotMatch(html, /<button/);
 });
+test("coffee cards distinguish labelled facts and truncate the introduction before the profile action", () => {
+  const introduction = "함께 웹 프로젝트를 만들고 공부할 학우를 찾고 있습니다.";
+  const html = render("Coffee", { id: 3, name: "학우", interestTopics: "웹 개발", meetingType: "ONLINE", headline: introduction, compact: true });
+  assert.match(html, /<dt[^>]*>관심 분야<\/dt>/);
+  assert.match(html, /<dt[^>]*>미팅 방식<\/dt>/);
+  assert.match(html, /truncate/);
+  assert.match(html, /items-start text-left/);
+  assert.ok(html.indexOf("미팅 방식") < html.indexOf('title="' + introduction));
+  assert.ok(html.indexOf('title="' + introduction) < html.indexOf("프로필 보기"));
+  assert.match(render("Coffee", { id: 4, headline: null }), /아직 한 줄 소개가 없습니다/);
+});
 test("feed cards retain both route shapes, notices and text-only posts", () => {
   const html = render("Feed", { id: 28, clubId: 4, author: "작성자", content: "요약", postType: "NOTICE" });
   assert.match(html, /href="\/clubs\/4\/posts\/28"/);

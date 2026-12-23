@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { ArrowLeft, CalendarDays, Loader2, MapPin } from "lucide-react";
+import { CalendarDays, Loader2, MapPin } from "lucide-react";
 import PageContainer from "../../components/common/PageContainer";
 import Button from "../../components/common/Button";
 import InlineNotice from "../../components/common/InlineNotice";
@@ -31,7 +31,6 @@ export default function NotificationEventPage() {
   const event = query.data;
   return (
     <PageContainer>
-      <Button variant="ghost" onClick={() => navigate("/notifications")} className="mb-6"><ArrowLeft className="h-5 w-5" aria-hidden="true" />알림 목록으로</Button>
       {isValidId && query.isPending ? <p role="status" className="flex min-h-48 items-center gap-3 text-theme-secondary"><Loader2 className="h-5 w-5 motion-safe:animate-spin" aria-hidden="true" />일정을 불러오는 중입니다...</p>
         : query.isError || !event ? <InlineNotice type="error"><p>{!isValidId ? "잘못된 일정 주소입니다." : query.error?.response?.data?.message || query.error?.message || "일정을 찾을 수 없습니다."}</p>
           {isValidId && query.error?.status !== 404 && <Button variant="secondary" className="mt-4" onClick={() => query.refetch()}>다시 시도</Button>}

@@ -3,8 +3,8 @@ import Button from "../../components/common/Button";
 import ContentTabs from "../../components/common/ContentTabs";
 import InlineNotice from "../../components/common/InlineNotice";
 import AccessibleDialog from "../../components/common/AccessibleDialog";
-import { useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { ArrowLeft, ChevronDown, ImagePlus } from "lucide-react";
+import { useParams, useSearchParams } from "react-router-dom";
+import { ChevronDown, ImagePlus } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   getClubDetail,
@@ -51,7 +51,6 @@ const parseStoredUser = () => {
 };
 
 export default function PresidentPage() {
-  const navigate = useNavigate();
   const { clubId } = useParams();
   const targetClubId = Number(clubId);
   const isValidClubId = Number.isInteger(targetClubId) && targetClubId > 0;
@@ -974,10 +973,6 @@ export default function PresidentPage() {
     <main className="ui-page">
       <section className="ui-container ui-width-browse flex flex-col gap-8 lg:gap-10">
         <header className="flex flex-col gap-6">
-          <button type="button" onClick={() => navigate(`/club/main/${targetClubId}`)} className="ui-button ui-button-ghost w-fit">
-            <ArrowLeft className="h-5 w-5" aria-hidden="true" />
-            동아리로 돌아가기
-          </button>
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div className="min-w-0">
               <h1 className="ui-page-title">
