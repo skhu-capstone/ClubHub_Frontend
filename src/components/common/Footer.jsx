@@ -1,6 +1,7 @@
 import { GitFork, Mail, Code2, Server } from "lucide-react";
 import AnalyticsConsent from "./AnalyticsConsent";
 import ThemeLogo from "./ThemeLogo.jsx";
+import { Link } from "react-router-dom";
 
 const NAV_ITEMS = [
   { label: "홈", href: "/" },
@@ -132,9 +133,8 @@ export default function Footer() {
             >
               Legal
             </p>
-            <p className="text-xs" style={{ color: "var(--theme-footer-secondary)" }}>
-              이용약관·개인정보처리방침 준비 중
-            </p>
+            <Link to="/terms" className="theme-footer-link inline-flex min-h-11 items-center rounded text-sm leading-5">이용약관</Link>
+            <Link to="/privacy" className="theme-footer-link inline-flex min-h-11 items-center rounded text-sm font-semibold leading-5">개인정보처리방침</Link>
             <AnalyticsConsent />
           </div>
         </div>

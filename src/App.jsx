@@ -24,6 +24,8 @@ import NotificationsPage from "./pages/notifications/NotificationsPage";
 import NotificationEventPage from "./pages/notifications/NotificationEventPage";
 import NotFoundPage from "./pages/NotFoundPage";
 import RouteContent from "./components/common/RouteContent";
+import TermsPage from "./pages/legal/TermsPage";
+import PrivacyPage from "./pages/legal/PrivacyPage";
 
 function page(path, element) {
   return (
@@ -44,6 +46,8 @@ export default function App() {
       <Routes>
         {page("/login", <LoginPage />)}
         {page("/email-verify", <EmailVerifyPage />)}
+        {page("/terms", <TermsPage />)}
+        {page("/privacy", <PrivacyPage />)}
         <Route element={<VerifiedRoute allowGuest />}>
           {page("/", <MainPage />)}
           {page("/cooperation", <CooperationPage />)}
