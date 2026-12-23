@@ -325,7 +325,7 @@ export default function ClubMainPage() {
   }
 
   // 한 페이지의 최대 요소 개수
-  const memberPerPage = 10;
+  const memberPerPage = 20;
 
   // 위에 있는 멤버 프리뷰
   const previewMembers = members.slice(0, 4);
@@ -592,28 +592,29 @@ export default function ClubMainPage() {
                 아직 표시할 멤버가 없습니다.
               </div>
             ) : (
-              currentMembers.map((member) => {
+              <ul aria-label="동아리 멤버" className="relative grid min-w-0 grid-cols-1 gap-x-8 md:grid-cols-2 before:pointer-events-none before:absolute before:inset-y-0 before:left-1/2 before:hidden before:w-0.5 before:-translate-x-1/2 before:bg-theme-border md:before:block">
+              {currentMembers.map((member) => {
                 const profileImage = getMemberProfileImage(member);
 
                 return (
-                  <div
+                  <li
                     key={member.userId}
-                    className="flex min-h-16 items-center gap-4 border-b border-theme-border py-4"
+                    className="flex min-h-16 min-w-0 items-center gap-4 border-b border-theme-border py-4"
                   >
                     <SafeImage
                       src={profileImage}
                       alt={`${member.name} 프로필`}
-                      className="h-10 w-10 rounded-full object-cover"
+                      className="h-10 w-10 shrink-0 rounded-full object-cover"
                       referrerPolicy="no-referrer"
                       fallback={
-                        <div className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-300 dark:bg-theme-disabled-bg text-sm font-bold text-slate-600 dark:text-theme-secondary">
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-300 dark:bg-theme-disabled-bg text-sm font-bold text-slate-600 dark:text-theme-secondary">
                           {getMemberInitial(member.name)}
                         </div>
                       }
                     />
                     <div className="flex min-w-0 flex-1 items-center justify-between gap-3">
                       <div className="min-w-0">
-                      <span className="text-sm font-bold text-theme-text">
+                      <span className="text-sm font-bold text-theme-text [overflow-wrap:anywhere]">
                         {member.name}
                       </span>
                       </div>
@@ -621,9 +622,10 @@ export default function ClubMainPage() {
                         {roleMap[member.role] ?? member.role}
                       </span>
                     </div>
-                  </div>
+                  </li>
                 );
-              })
+              })}
+              </ul>
             )}
           </section>
         ) : (
