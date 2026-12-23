@@ -86,7 +86,7 @@ export default function RecruitmentActions({ type, id, post, onUpdated }) {
   }
 
   return (
-    <section className="border-t border-theme-border pt-6">
+    <section className={editing && canUpdate ? "min-w-0 basis-full" : "ml-auto max-w-full"}>
       {editing && canUpdate ? <form onSubmit={(event) => { event.preventDefault(); submit("PATCH"); }} aria-busy={!!pending}>
         <h2 className="ui-section-title mb-6">{type === "club" ? "협업 모집글 수정" : "프로젝트 팀원 모집글 수정"}</h2>
         <fieldset disabled={!!pending} className="flex min-w-0 flex-col gap-6">

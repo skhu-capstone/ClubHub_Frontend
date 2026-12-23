@@ -73,9 +73,13 @@ export default function RecruitmentDetail({ type, post, onContact, contactDisabl
             <span className="text-theme-link">{club ? "동아리 협업모집" : "프로젝트 팀원 모집"}</span>
             <span className={`rounded-full px-3 py-1 tabular-nums ${badge.color}`}>{badge.label}</span>
           </div>
-          <h1 className="ui-page-title mt-4 break-keep">{post.title}</h1>
-          {byline && <p className="mt-3 text-base text-theme-secondary">{byline}</p>}
-          {actions && <div className="mt-6">{actions}</div>}
+          <div className="mt-4 flex flex-wrap items-start gap-4">
+            <div className="min-w-0 flex-[1_1_16rem]">
+              <h1 className="ui-page-title break-keep">{post.title}</h1>
+              {byline && <p className="mt-3 text-base text-theme-secondary">{byline}</p>}
+            </div>
+            {actions}
+          </div>
         </header>
         <section className="my-8 lg:my-10" aria-label={club ? "협업 상세 내용" : "프로젝트 소개"}>
           <p className="whitespace-pre-wrap text-base leading-7">{post.content || "등록된 내용이 없습니다."}</p>

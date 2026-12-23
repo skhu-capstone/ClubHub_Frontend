@@ -294,19 +294,24 @@ function ImageCarousel({ images }) {
   const [brokenImageIndexes, setBrokenImageIndexes] = useState([]);
   const validImages = Array.isArray(images) ? images.filter(isValidImageUrl) : [];
   if (validImages.length === 0) return null;
+  const multiple = validImages.length > 1;
+  const arrowClass = "absolute top-1/2 -translate-y-1/2 grid size-11 place-items-center rounded-full bg-white/90 text-blue-700 shadow-md dark:bg-slate-900/85 dark:text-white disabled:opacity-35 enabled:cursor-pointer enabled:hover:bg-blue-50 dark:enabled:hover:bg-slate-700 motion-safe:transition motion-safe:duration-200 motion-safe:ease-out motion-safe:enabled:hover:scale-110 motion-safe:enabled:active:scale-95";
   return <section aria-label="첨부 이미지" className="min-w-0">
-    {brokenImageIndexes.includes(idx) ? <InlineNotice>이미지 {idx + 1}을 불러오지 못했습니다. 다른 첨부 이미지를 확인해주세요.</InlineNotice>
-      : <img src={getContentImageUrl(validImages[idx], "")} alt={`첨부 이미지 ${idx + 1}`} className="block h-auto w-full rounded-lg"
-        onError={() => setBrokenImageIndexes((previous) => previous.includes(idx) ? previous : [...previous, idx])} />}
-    {validImages.length > 1 && <div className="mt-4 flex flex-col items-center gap-3">
-      <div className="flex items-center justify-center gap-3">
-        <Button variant="secondary" size="icon" aria-label="이전 이미지" title="이전 이미지" disabled={idx === 0} onClick={() => setIdx((i) => i - 1)}><ChevronLeft className="h-5 w-5" aria-hidden="true" /></Button>
-        <span className="min-w-16 text-center text-sm text-theme-secondary tabular-nums" aria-live="polite">{idx + 1} / {validImages.length}</span>
-        <Button variant="secondary" size="icon" aria-label="다음 이미지" title="다음 이미지" disabled={idx === validImages.length - 1} onClick={() => setIdx((i) => i + 1)}><ChevronRight className="h-5 w-5" aria-hidden="true" /></Button>
-      </div>
-      <div className="flex flex-wrap justify-center gap-2" role="group" aria-label="이미지 선택">
+    <div className={multiple ? "relative flex aspect-square max-h-[70svh] w-full items-center rounded-lg bg-theme-surface sm:aspect-[4/3]" : undefined}>
+      {brokenImageIndexes.includes(idx) ? <div className={multiple ? "px-16" : undefined}><InlineNotice>이미지 {idx + 1}을 불러오지 못했습니다. 다른 첨부 이미지를 확인해주세요.</InlineNotice></div>
+        : <img key={idx} src={getContentImageUrl(validImages[idx], "")} alt={`첨부 이미지 ${idx + 1}`} className="block h-auto w-full max-h-full rounded-lg object-contain"
+          onError={() => setBrokenImageIndexes((previous) => previous.includes(idx) ? previous : [...previous, idx])} />}
+      {multiple && <>
+        <button type="button" className={`${arrowClass} left-2 sm:left-4`} aria-label="이전 이미지" disabled={idx === 0} onClick={() => setIdx(idx - 1)}>
+          <ChevronLeft size={26} aria-hidden="true" />
+        </button>
+        <button type="button" className={`${arrowClass} right-2 sm:right-4`} aria-label="다음 이미지" disabled={idx === validImages.length - 1} onClick={() => setIdx(idx + 1)}>
+          <ChevronRight size={26} aria-hidden="true" />
+        </button>
+      </>}
+    </div>
+    {multiple && <div className="mt-4 flex flex-wrap justify-center gap-2" role="group" aria-label="이미지 선택">
         {validImages.map((_, index) => <Button key={index} variant={index === idx ? "primary" : "ghost"} size="icon" aria-label={`이미지 ${index + 1} 보기`} aria-pressed={index === idx} onClick={() => setIdx(index)}>{index + 1}</Button>)}
-      </div>
     </div>}
   </section>;
 }

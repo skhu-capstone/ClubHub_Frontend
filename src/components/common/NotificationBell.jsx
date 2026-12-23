@@ -24,7 +24,7 @@ export default function NotificationBell({ userId, onOpen }) {
       onClick={onOpen ?? (() => navigate("/notifications"))}
       aria-label={`알림${unreadCount > 0 ? `, 읽지 않은 알림 ${unreadCount}개` : ""}`}
       title={error ? "알림 개수를 불러오지 못했습니다. 알림 목록에서 다시 확인해주세요." : "알림"}
-      className="ui-header-control relative shrink-0"
+      className="ui-header-control relative shrink-0 border-2 border-current/30 dark:border-current"
     >
       <Bell size={20} aria-hidden="true" />
       {unreadCount > 0 && (

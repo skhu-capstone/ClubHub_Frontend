@@ -172,6 +172,8 @@ export default function Header() {
     event.stopPropagation();
   };
 
+  const showProfileImage = isLoggedIn && profileImageUrl && profileImageUrl !== failedProfileImageUrl;
+
   return (
     <header className="relative z-20 w-full" onKeyDown={handleHeaderKeyDown} style={{ backgroundColor: "var(--theme-header)", color: "var(--theme-header-text)" }}>
       <div className="mx-auto grid min-h-16 max-w-7xl grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 px-4 sm:px-6 lg:min-h-18 lg:gap-4 lg:px-8">
@@ -181,7 +183,7 @@ export default function Header() {
           onClick={() => handleNavClick("/")}
           aria-label="홈으로 이동"
         >
-          <ThemeLogo alt="클럽허브" className="theme-logo h-8 w-auto lg:h-10" />
+          <ThemeLogo alt="클럽허브" className="theme-logo h-9 w-auto lg:h-11" />
         </button>
 
         <div className="hidden justify-end pr-2 lg:flex" ref={navMenuRef}>
@@ -311,13 +313,11 @@ export default function Header() {
             <button
               type="button"
               onClick={() => setProfileOpen((prev) => !prev)}
-              className="ui-header-control overflow-hidden border-current/30"
+              className={`ui-header-control overflow-hidden ${showProfileImage ? "border-0" : "border-current/30"}`}
               aria-label="프로필" title="프로필"
               aria-expanded={profileOpen} aria-controls="header-profile-panel"
             >
-              {isLoggedIn &&
-              profileImageUrl &&
-              profileImageUrl !== failedProfileImageUrl ? (
+              {showProfileImage ? (
                 <img
                   src={profileImageUrl}
                   alt="프로필"
